@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresh Dairy Mart – Milk, Curd, Khowa, Ghee & Cakes | Malangwa</title>
+<meta name="description" content="Fresh Dairy Mart, Malangwa: buffalo milk, cow milk, curd, khowa, ghee, birthday & festival cakes. Free delivery within 1 km. Order on WhatsApp.">
+<style>
+:root{--blue:#0b5ed7;--blue2:#0847a8;--bg:#f3f6fb;--ink:#14213d;--mute:#5b6784;--line:#dde4f0;--green:#1faa59;--wa:#25d366;--gold:#ffc107;--red:#d6336c;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;padding-bottom:80px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--blue);color:#fff;font-weight:600}
+button:hover{background:var(--blue2)}
+button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.danger{background:var(--red)}
+button.ok{background:var(--green)}
+button:disabled{background:#c5cbd8;cursor:not-allowed}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--mute)}
+.topbar{background:var(--gold);color:#3b2f00;text-align:center;font-size:13px;font-weight:600;padding:6px 10px}
+header{background:var(--blue);color:#fff;position:sticky;top:0;z-index:20;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.2px;white-space:nowrap}
+.logo small{display:block;font-size:11px;font-weight:500;opacity:.85}
+.search{flex:1;min-width:160px}
+.search input{border:0;padding:11px 14px}
+header button{background:rgba(255,255,255,.16)}
+header button:hover{background:rgba(255,255,255,.3)}
+#cartBtn{background:var(--gold);color:#3b2f00}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);scrollbar-width:none}
+nav button{background:var(--bg);color:var(--ink);white-space:nowrap;font-weight:600}
+nav button.on{background:var(--blue);color:#fff}
+.hero{margin:14px;border-radius:var(--r);background:linear-gradient(120deg,#0b5ed7,#4aa3ff);color:#fff;padding:20px}
+.hero h1{font-size:24px}
+.hero p{opacity:.95;margin-top:4px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{background:rgba(255,255,255,.2);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
+.notice{margin:0 14px 10px;background:#fff7d6;border:1px solid #f1dc87;border-radius:10px;padding:9px 12px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;padding:0 14px}
+.card{background:#fff;border-radius:var(--r);border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:4px}
+.ph{height:90px;border-radius:10px;background:#eaf2ff;display:grid;place-items:center;font-size:46px}
+.card h3{font-size:15px;margin-top:4px}
+.d{font-size:12px;color:var(--mute);min-height:30px}
+.pr b{font-size:19px}
+.pr span{font-size:12px;color:var(--mute)}
+.bk{font-size:12px;color:var(--green);font-weight:600}
+.card .act{margin-top:auto;padding-top:6px}
+.card .act button,.card .act a{width:100%}
+.step{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.step button{width:36px;padding:7px 0}
+.step b{min-width:46px;text-align:center}
+a.btn{display:inline-block;text-align:center;text-decoration:none;border-radius:10px;padding:9px 14px;font-weight:600;background:var(--wa);color:#fff}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+footer{margin:24px 14px;color:var(--mute);font-size:13px;text-align:center}
+footer a{color:var(--blue)}
+.wa-float{position:fixed;right:14px;bottom:14px;z-index:15;background:var(--wa);color:#fff;border-radius:99px;padding:12px 18px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:50;display:flex;justify-content:center;align-items:flex-end}
+.modal[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:620px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.sheet.wide{max-width:1000px;height:94vh;padding:0}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.line{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.tot{display:flex;justify-content:space-between;padding:4px 0}
+.tot.big{font-size:18px;font-weight:800;border-top:2px solid var(--line);margin-top:6px;padding-top:8px}
+.pp{background:var(--bg);border-radius:12px;padding:12px;margin-top:8px;text-align:center}
+.pp img{max-width:220px;width:100%;border-radius:10px;border:1px solid var(--line);background:#fff}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#e8efff;color:var(--blue)}
+.chip.paid,.chip.delivered{background:#dcf7e6;color:#127a3c}
+.chip.unpaid,.chip.cancelled{background:#ffe1ea;color:#a3123f}
+.chip.partial,.chip.new{background:#fff0c2;color:#7a5600}
+.ah{display:flex;gap:8px;align-items:center;padding:12px 14px;background:var(--blue);color:#fff;border-radius:18px 18px 0 0;position:sticky;top:0;z-index:2}
+.ah b{flex:1}
+.ah button{background:rgba(255,255,255,.2)}
+.warn{font-size:11px;background:var(--gold);color:#3b2f00;border-radius:8px;padding:3px 8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:54px;z-index:2}
+.tabs button{background:var(--bg);color:var(--ink)}
+.tabs button.on{background:var(--blue);color:#fff}
+.ab{padding:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--bg);border-radius:12px;padding:12px}
+.tile small{color:var(--mute);font-weight:600}
+.tile b{display:block;font-size:22px}
+.oc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.oc .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.oc ul{margin:6px 0 6px 18px;font-size:14px}
+.pe{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;align-items:end}
+.pe label{margin:0 0 2px}
+.pe .wide2{grid-column:span 2}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input,.tools select{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:14px;max-width:90vw}
+.small{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar">🚚 FREE home delivery within 1 km of Malangwa</div>
+
+<header>
+  <div class="logo">🥛 Fresh Dairy Mart<small>Malangwa • Fresh every day</small></div>
+  <div class="search"><input id="q" type="search" placeholder="Search milk, curd, ghee, cake…"></div>
+  <button onclick="openTrack()">📦 Track</button>
+  <button id="cartBtn" onclick="openCart()">🛒 Cart (0)</button>
+</header>
+<nav id="cats"></nav>
+
+<div class="hero">
+  <h1>Fresh dairy at your door</h1>
+  <p>Buffalo milk, cow milk, curd, khowa, pure ghee and cakes for birthdays, marriages & festivals.</p>
+  <div class="badges">
+    <span class="badge">🚚 Free delivery within 1 km, Malangwa</span>
+    <span class="badge">🏪 Retail & bulk orders</span>
+    <span class="badge">💬 Order via WhatsApp</span>
+  </div>
+</div>
+<div class="notice" id="notice" hidden></div>
+<div class="grid" id="grid"></div>
+
+<footer>
+  <p><b>Fresh Dairy Mart</b> • Malangwa • WhatsApp <a id="waFoot" href="#">9819609168</a></p>
+  <p style="margin-top:6px">Prices change daily — the price shown at the time of your order applies.</p>
+  <p style="margin-top:8px"><a href="#" onclick="openAdmin();return false">Owner login</a></p>
+</footer>
+
+<a class="wa-float" id="waFloat" target="_blank" rel="noopener">💬 WhatsApp</a>
+
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ===================================================================
+   FRESH DAIRY MART – single file shop
+   EDIT ONLY THIS CONFIG BLOCK (see README.md for the full guide)
+=================================================================== */
+const CONFIG = {
+  SHOP_NAME: "Fresh Dairy Mart",
+  WHATSAPP: "9779819609168",      // 977 + 9819609168 (Nepal country code)
+  // --- Shared online data (optional but needed so orders/prices are shared) ---
+  FIREBASE_DB_URL: "",            // e.g. "https://fresh-dairy-mart-default-rtdb.firebaseio.com"
+  FIREBASE_API_KEY: "",           // Firebase project Web API key
+  // --- Used ONLY when Firebase is not set up (test mode on one device) ---
+  LOCAL_ADMIN_PASSWORD: "admin123"
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const rs = n => 'Rs ' + Math.round(Number(n)||0).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'item';
+const digits = s => String(s||'').replace(/\D/g,'').slice(-10);
+const fmtDT = t => new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- storage: Firebase REST (shared) or localStorage (test) ---------- */
+const cloud = () => !!(CONFIG.FIREBASE_DB_URL && CONFIG.FIREBASE_API_KEY);
+let idToken = null;
+function localDb(method, path, body){
+  const t = JSON.parse(localStorage.getItem('fdm_db')||'{}'), k = path.split('/');
+  if(method==='GET'){let n=t;for(const x of k){n=n?.[x]}return n??null}
+  let n=t;for(let i=0;i<k.length-1;i++){if(!n[k[i]])n[k[i]]={};n=n[k[i]]}
+  if(method==='DELETE')delete n[k.at(-1)];else n[k.at(-1)]=body;
+  localStorage.setItem('fdm_db',JSON.stringify(t));return body??null;
+}
+async function dbReq(method, path, body){
+  if(!cloud()) return localDb(method,path,body);
+  const url = CONFIG.FIREBASE_DB_URL.replace(/\/$/,'')+'/'+path+'.json'+(idToken?'?auth='+idToken:'');
+  const r = await fetch(url,{method,headers:body!==undefined?{'Content-Type':'application/json'}:undefined,body:body!==undefined?JSON.stringify(body):undefined});
+  if(r.status===401||r.status===403) throw new Error('denied');
+  if(!r.ok) throw new Error('DB '+r.status);
+  return r.json();
+}
+const dbGet = p => dbReq('GET',p), dbSet = (p,v) => dbReq('PUT',p,v), dbDel = p => dbReq('DELETE',p);
+
+/* ---------- defaults (placeholder prices – change in Owner Dashboard) ---------- */
+const DEF_PRODUCTS = [
+ {name:'Buffalo Milk',cat:'Milk',unit:'litre',price:120,bulkMin:20,bulkPrice:110,step:.5,emoji:'🥛',desc:'Fresh, thick full-cream milk'},
+ {name:'Cow Milk',cat:'Milk',unit:'litre',price:90,bulkMin:20,bulkPrice:85,step:.5,emoji:'🥛',desc:'Fresh pure cow milk'},
+ {name:'Fresh Curd (Dahi)',cat:'Curd',unit:'kg',price:140,bulkMin:10,bulkPrice:130,step:.5,emoji:'🍶',desc:'Thick set curd, made daily'},
+ {name:'Khowa (Khoya)',cat:'Khowa',unit:'kg',price:700,bulkMin:5,bulkPrice:670,step:.5,emoji:'🍮',desc:'For mithai & festival sweets'},
+ {name:'Pure Cow Ghee',cat:'Ghee',unit:'kg',price:1500,bulkMin:5,bulkPrice:1450,step:.5,emoji:'🫕',desc:'Aromatic homemade ghee'},
+ {name:'Pure Buffalo Ghee',cat:'Ghee',unit:'kg',price:1400,bulkMin:5,bulkPrice:1350,step:.5,emoji:'🫕',desc:'Rich, golden buffalo ghee'},
+ {name:'Birthday Cake',cat:'Cakes',unit:'pound',price:700,step:1,emoji:'🎂',desc:'Name & message on cake. Order 1 day ahead'},
+ {name:'Marriage / Anniversary Cake',cat:'Cakes',unit:'pound',price:900,step:1,emoji:'🍰',desc:'Multi-tier & custom designs on request'},
+ {name:'Party Milk Can (20 L)',cat:'Events & Bulk',unit:'can',price:2300,step:1,emoji:'🛢️',desc:'For marriage, puja, party & festival'},
+ {name:'Marriage / Festival Bulk Order',cat:'Events & Bulk',unit:'order',price:0,emoji:'🎉',desc:'Tell us quantity & date — we send a quote'}
+];
+const DEF_SETTINGS = {
+  notice:'', feeOutside:50, whatsapp:CONFIG.WHATSAPP,
+  esewaId:'', khaltiId:'', bankName:'', bankAcc:'', bankHolder:'',
+  qr:{esewa:'',khalti:'',bank:''}
+};
+function defaultsMap(){const m={};DEF_PRODUCTS.forEach((p,i)=>{const id=slug(p.name);m[id]={...p,id,avail:true,sort:i}});return m}
+
+/* ---------- state ---------- */
+const S = {products:{},settings:{},cart:JSON.parse(localStorage.getItem('fdm_cart')||'{}'),cat:'All',q:'',orders:{},admin:false,tab:'Dashboard'};
+const prods = () => Object.values(S.products).sort((a,b)=>(a.sort||0)-(b.sort||0));
+const saveCart = () => localStorage.setItem('fdm_cart',JSON.stringify(S.cart));
+const priceFor = (p,q) => (p.bulkPrice>0 && p.bulkMin>0 && q>=p.bulkMin) ? p.bulkPrice : p.price;
+const wa = () => (S.settings.whatsapp||CONFIG.WHATSAPP).replace(/\D/g,'');
+
+async function boot(){
+  try{
+    const [p,s] = await Promise.all([dbGet('products'),dbGet('settings')]);
+    S.products = p && Object.keys(p).length ? p : defaultsMap();
+    S.settings = {...DEF_SETTINGS,...(s||{}),qr:{...DEF_SETTINGS.qr,...((s||{}).qr||{})}};
+  }catch(e){
+    S.products = defaultsMap(); S.settings = {...DEF_SETTINGS};
+    toast('Could not load live prices – showing default list');
+  }
+  $('#waFoot').href = $('#waFloat').href = 'https://wa.me/'+wa()+'?text='+encodeURIComponent('Hello Fresh Dairy Mart, I want to order.');
+  renderAll();
+}
+
+/* ---------- shop ---------- */
+function renderAll(){
+  const n = $('#notice'); n.hidden = !S.settings.notice; n.textContent = '📢 '+(S.settings.notice||'');
+  const cats = ['All',...new Set(prods().map(p=>p.cat))];
+  $('#cats').innerHTML = cats.map(c=>`<button class="${S.cat===c?'on':''}" onclick="setCat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const q = S.q.toLowerCase();
+  const list = prods().filter(p=>(S.cat==='All'||p.cat===S.cat)&&(!q||(p.name+p.desc+p.cat).toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">No products found.</div>';
+  const lines = Object.keys(S.cart).length;
+  $('#cartBtn').textContent = `🛒 Cart (${lines})`;
+}
+function card(p){
+  const q = S.cart[p.id]||0, ok = p.avail!==false;
+  let act;
+  if(!ok) act = '<button disabled>Out of stock today</button>';
+  else if(!(p.price>0)) act = `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa()}?text=${encodeURIComponent('Hello, I want a quote for: '+p.name)}">💬 Ask price</a>`;
+  else if(q>0) act = `<div class="step"><button onclick="chg('${p.id}',-1)">−</button><b>${q} ${esc(p.unit)}</b><button onclick="chg('${p.id}',1)">+</button></div>`;
+  else act = `<button onclick="chg('${p.id}',1)">Add to cart</button>`;
+  return `<div class="card"><div class="ph">${esc(p.emoji||'🥛')}</div><h3>${esc(p.name)}</h3><div class="d">${esc(p.desc||'')}</div>
+  <div class="pr">${p.price>0?`<b>${rs(p.price)}</b> <span>/ ${esc(p.unit)}</span>`:'<b>On request</b>'}</div>
+  ${p.bulkPrice>0&&p.bulkMin>0?`<div class="bk">Bulk ${p.bulkMin}+ ${esc(p.unit)}: ${rs(p.bulkPrice)}</div>`:''}
+  <div class="act">${act}</div></div>`;
+}
+function setCat(c){S.cat=c;renderAll()}
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderAll()});
+function chg(id,d){
+  const p=S.products[id]; if(!p) return;
+  let q=Math.round(((S.cart[id]||0)+d*(p.step||1))*100)/100;
+  if(q<=0) delete S.cart[id]; else S.cart[id]=q;
+  saveCart(); renderAll(); if(!$('#modal').hidden && S.view==='cart') openCart();
+}
+
+/* ---------- modal ---------- */
+function openM(html,wide){$('#sheet').className='sheet'+(wide?' wide':'');$('#sheet').innerHTML=html;$('#modal').hidden=false}
+function closeM(){$('#modal').hidden=true;S.view=''}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal'&&S.view!=='admin')closeM()});
+
+/* ---------- cart ---------- */
+function cartLines(){
+  return Object.keys(S.cart).map(id=>{const p=S.products[id];if(!p||p.avail===false||!(p.price>0))return null;const q=S.cart[id],pr=priceFor(p,q);return{id,name:p.name,unit:p.unit,qty:q,price:pr,bulk:pr!==p.price,amt:Math.round(pr*q)}}).filter(Boolean);
+}
+function openCart(){
+  S.view='cart'; const L=cartLines(), sub=L.reduce((a,l)=>a+l.amt,0);
+  openM(`<div class="row"><h2>🛒 Your cart</h2><button class="ghost" onclick="closeM()">✕</button></div>
+  ${L.length?L.map(l=>`<div class="line"><div><b>${esc(l.name)}</b><div class="small">${rs(l.price)} / ${esc(l.unit)}${l.bulk?' • bulk price applied ✅':''}</div></div>
+   <div class="step"><button onclick="chg('${l.id}',-1)">−</button><b>${l.qty}</b><button onclick="chg('${l.id}',1)">+</button></div><b>${rs(l.amt)}</b></div>`).join('')
+   +`<div class="tot big"><span>Subtotal</span><span>${rs(sub)}</span></div><p class="small" style="margin:6px 0 12px">Delivery is chosen at checkout. Free within 1 km of Malangwa.</p>
+   <button style="width:100%" onclick="openCheckout()">Proceed to checkout</button>`
+   :'<div class="empty">Your cart is empty.</div>'}`);
+}
+
+/* ---------- checkout ---------- */
+function openCheckout(){
+  S.view='checkout'; const mine=JSON.parse(localStorage.getItem('fdm_me')||'{}');
+  openM(`<div class="row"><h2>Checkout</h2><button class="ghost" onclick="openCart()">← Cart</button></div>
+  <form id="cf" onsubmit="submitOrder(event)">
+  <label>Your name *</label><input name="name" required value="${esc(mine.name||'')}">
+  <label>Mobile number * (for order tracking)</label><input name="phone" required inputmode="numeric" maxlength="10" placeholder="98XXXXXXXX" value="${esc(mine.phone||'')}">
+  <label>Delivery address / landmark *</label><textarea name="address" rows="2" required>${esc(mine.address||'')}</textarea>
+  <label>Order type</label><select name="type"><option value="Retail">Retail (home use)</option><option value="Bulk">Bulk / Wholesale</option><option value="Event">Marriage / Birthday / Festival</option></select>
+  <label>Needed on (date & time, for cakes & events)</label><input type="datetime-local" name="when">
+  <label>Delivery</label><select name="dm" onchange="payPanel()">
+    <option value="free">🚚 Home delivery – within 1 km of Malangwa (FREE)</option>
+    <option value="paid">🏍️ Home delivery – beyond 1 km (${rs(S.settings.feeOutside)})</option>
+    <option value="pickup">🏪 Pick up from shop (FREE)</option></select>
+  <label>Payment method</label><select name="pm" onchange="payPanel()">
+    <option value="COD">💵 Cash on delivery</option><option value="eSewa">eSewa</option><option value="Khalti">Khalti</option><option value="Bank">Bank transfer (QR)</option></select>
+  <div id="pp"></div>
+  <label>Note (cake name/message, flavour, special request)</label><textarea name="note" rows="2"></textarea>
+  <div id="sum" style="margin-top:12px"></div>
+  <button class="ok" style="width:100%;margin-top:10px" id="placeBtn">Place order</button>
+  <p class="small" style="margin-top:6px">After placing the order you will get a button to send it to us on WhatsApp.</p></form>`);
+  payPanel();
+}
+function feeFor(dm){return dm==='paid'?Number(S.settings.feeOutside)||0:0}
+function payPanel(){
+  const f=$('#cf'); if(!f) return; const pm=f.pm.value, dm=f.dm.value, L=cartLines();
+  const sub=L.reduce((a,l)=>a+l.amt,0), fee=feeFor(dm), tot=sub+fee, s=S.settings;
+  $('#sum').innerHTML=`<div class="tot"><span>Subtotal</span><span>${rs(sub)}</span></div><div class="tot"><span>Delivery</span><span>${fee?rs(fee):'FREE'}</span></div><div class="tot big"><span>Total</span><span>${rs(tot)}</span></div>`;
+  let h='';
+  if(pm!=='COD'){
+    const key=pm.toLowerCase(), img=s.qr[key], id=pm==='eSewa'?s.esewaId:pm==='Khalti'?s.khaltiId:'';
+    h=`<div class="pp"><b>Pay ${rs(tot)} by ${pm}</b>${img?`<div style="margin:8px 0"><img src="${esc(img)}" alt="${pm} QR"></div>`:'<p class="small">QR not added yet – ask on WhatsApp.</p>'}
+    ${id?`<div>${pm} ID: <b>${esc(id)}</b></div>`:''}
+    ${pm==='Bank'&&(s.bankAcc||s.bankName)?`<div>${esc(s.bankName)}<br>A/C: <b>${esc(s.bankAcc)}</b><br>${esc(s.bankHolder)}</div>`:''}
+    <label>Transaction / reference ID (optional)</label><input name="txn" placeholder="Paste after paying">
+    <p class="small" style="margin-top:6px">Send the payment screenshot on WhatsApp with your order ID. We confirm payment manually.</p></div>`;
+  }
+  $('#pp').innerHTML=h;
+}
+async function submitOrder(e){
+  e.preventDefault(); const f=e.target, v=Object.fromEntries(new FormData(f)), L=cartLines();
+  if(!L.length) return toast('Cart is empty');
+  const phone=digits(v.phone); if(!/^9[78]\d{8}$/.test(phone)) return toast('Enter a valid 10-digit mobile number');
+  const sub=L.reduce((a,l)=>a+l.amt,0), fee=feeFor(v.dm);
+  const id='FDM-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+  const o={id,ts:Date.now(),name:v.name.trim(),phone,address:v.address.trim(),type:v.type,when:v.when||'',note:(v.note||'').trim(),
+    dm:v.dm,items:L.map(({name,unit,qty,price,amt})=>({name,unit,qty,price,amt})),sub,fee,total:sub+fee,
+    pm:v.pm,txn:(v.txn||'').trim(),status:'new',payStatus:'unpaid',paidAmt:0};
+  $('#placeBtn').disabled=true; let saved=true;
+  try{ await dbSet('orders/'+id,o); await dbSet(`track/${phone}/${id}`,pubOrder(o)); }catch(err){saved=false}
+  localStorage.setItem('fdm_me',JSON.stringify({name:o.name,phone,address:o.address}));
+  S.cart={}; saveCart(); renderAll(); showDone(o,saved);
+}
+const pubOrder = o => ({id:o.id,ts:o.ts,items:o.items.map(i=>`${i.name} ${i.qty} ${i.unit}`).join(', '),total:o.total,status:o.status,payStatus:o.payStatus,paidAmt:o.paidAmt,pm:o.pm});
+const DM = {free:'Home delivery (free, within 1 km)',paid:'Home delivery (beyond 1 km)',pickup:'Shop pickup'};
+function waText(o){
+  return `🛒 *New Order – ${CONFIG.SHOP_NAME}*\nOrder ID: ${o.id}\nName: ${o.name}\nPhone: ${o.phone}\nAddress: ${o.address}\nType: ${o.type}${o.when?'\nNeeded: '+o.when.replace('T',' '):''}\nDelivery: ${DM[o.dm]}\n\n*Items*\n`+
+  o.items.map(i=>`• ${i.name} – ${i.qty} ${i.unit} × ${rs(i.price)} = ${rs(i.amt)}`).join('\n')+
+  `\n\nSubtotal: ${rs(o.sub)}\nDelivery: ${o.fee?rs(o.fee):'FREE'}\n*Total: ${rs(o.total)}*\nPayment: ${o.pm}${o.txn?' (Txn: '+o.txn+')':''}${o.note?'\nNote: '+o.note:''}`;
+}
+function showDone(o,saved){
+  S.view='done';
+  openM(`<div style="text-align:center"><div style="font-size:50px">✅</div><h2>Order placed!</h2>
+  <p>Order ID: <b>${o.id}</b><br>Total: <b>${rs(o.total)}</b> • ${esc(o.pm)}</p>
+  ${saved?'':'<p class="small" style="color:var(--red)">Could not save online – please send it on WhatsApp below so we receive it.</p>'}
+  <p style="margin:12px 0">Tap below to send your order to us on WhatsApp. <b>We start preparing after we receive it.</b></p>
+  <a class="btn" style="font-size:17px;padding:13px 22px" target="_blank" rel="noopener" href="https://wa.me/${wa()}?text=${encodeURIComponent(waText(o))}">💬 Send order on WhatsApp</a>
+  <p class="small" style="margin-top:10px">Track anytime with your mobile number: 📦 Track.</p>
+  <button class="ghost" style="margin-top:12px" onclick="closeM()">Close</button></div>`);
+}
+
+/* ---------- customer tracking ---------- */
+function openTrack(){
+  S.view='track'; const me=JSON.parse(localStorage.getItem('fdm_me')||'{}');
+  openM(`<div class="row"><h2>📦 Track your orders</h2><button class="ghost" onclick="closeM()">✕</button></div>
+  <label>Mobile number used for the order</label><div class="row"><input id="tp" inputmode="numeric" maxlength="10" value="${esc(me.phone||'')}"><button onclick="doTrack()">Show</button></div><div id="tr" style="margin-top:12px"></div>`);
+  if(me.phone) doTrack();
+}
+async function doTrack(){
+  const ph=digits($('#tp').value); if(ph.length!==10) return toast('Enter 10-digit number');
+  $('#tr').innerHTML='Loading…';
+  try{
+    const d=await dbGet('track/'+ph), L=Object.values(d||{}).sort((a,b)=>b.ts-a.ts);
+    $('#tr').innerHTML = L.length ? L.map(o=>`<div class="oc"><div class="row"><b>${esc(o.id)}</b><span class="chip ${esc(o.status)}">${esc(o.status)}</span></div>
+      <div class="small">${fmtDT(o.ts)}</div><div style="margin:6px 0">${esc(o.items)}</div>
+      <div class="row"><b>${rs(o.total)}</b><span>${esc(o.pm)} • <span class="chip ${esc(o.payStatus)}">${esc(o.payStatus)}</span></span></div></div>`).join('')
+      : '<div class="empty">No orders found for this number.</div>';
+  }catch(e){$('#tr').innerHTML='<div class="empty">Could not load. Check internet.</div>'}
+}
+
+/* ===================== OWNER DASHBOARD ===================== */
+const STATUSES=['new','confirmed','preparing','out for delivery','delivered','cancelled'];
+const orderList=()=>Object.values(S.orders).sort((a,b)=>b.ts-a.ts);
+function openAdmin(){
+  if(S.admin) return renderAdmin();
+  S.view='admin';
+  openM(`<div class="row"><h2>🔐 Owner login</h2><button class="ghost" onclick="closeM()">✕</button></div>
+  <form onsubmit="adminLogin(event)">${cloud()?'<label>Email</label><input name="email" type="email" required>':''}
+  <label>Password</label><input name="pw" type="password" required>
+  <button style="width:100%;margin-top:12px">Login</button>
+  ${cloud()?'':'<p class="small" style="margin-top:8px">Test mode (no Firebase): default password is in the CONFIG block.</p>'}</form>`);
+}
+async function adminLogin(e){
+  e.preventDefault(); const v=Object.fromEntries(new FormData(e.target));
+  try{
+    if(cloud()){
+      const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+CONFIG.FIREBASE_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:v.email,password:v.pw,returnSecureToken:true})});
+      const j=await r.json(); if(!r.ok) throw new Error('Wrong email or password'); idToken=j.idToken;
+      // first login: publish the default product list so the public site has data
+      if(!(await dbGet('products'))) await dbSet('products',S.products);
+      if(!(await dbGet('settings'))) await dbSet('settings',S.settings);
+    } else if(v.pw!==CONFIG.LOCAL_ADMIN_PASSWORD) throw new Error('Wrong password');
+    S.admin=true; await loadOrders(); S.view='admin'; renderAdmin();
+  }catch(err){toast(err.message==='denied'?'Database rules blocked this – see README':err.message)}
+}
+function logout(){S.admin=false;idToken=null;closeM()}
+async function loadOrders(){try{S.orders=(await dbGet('orders'))||{}}catch(e){toast(e.message==='denied'?'Session expired – login again':'Could not load orders');if(e.message==='denied'){S.admin=false}}}
+async function setTab(t){S.tab=t;if(['Dashboard','Orders','Customers','Payments'].includes(t))await loadOrders();renderAdmin()}
+function renderAdmin(){
+  S.view='admin'; if(!S.admin) return openAdmin();
+  const T={Dashboard:aDash,Orders:aOrders,Products:aProducts,Customers:aCustomers,Payments:aPayments,Settings:aSettings}[S.tab]();
+  openM(`<div class="ah"><b>🥛 Owner Dashboard</b>${cloud()?'':'<span class="warn">Test mode: data stays on this device</span>'}<button onclick="logout()">Logout</button><button onclick="closeM()">✕</button></div>
+  <div class="tabs">${Object.keys({Dashboard:1,Orders:1,Products:1,Customers:1,Payments:1,Settings:1}).map(t=>`<button class="${S.tab===t?'on':''}" onclick="setTab('${t}')">${t}</button>`).join('')}</div><div class="ab">${T}</div>`,true);
+}
+function aDash(){
+  const os=orderList().filter(o=>o.status!=='cancelled'), day=new Date().toDateString();
+  const td=os.filter(o=>new Date(o.ts).toDateString()===day);
+  const due=os.reduce((a,o)=>a+Math.max(0,o.total-(o.paidAmt||0)),0);
+  return `<div class="tiles"><div class="tile"><small>Orders today</small><b>${td.length}</b></div><div class="tile"><small>Sales today</small><b>${rs(td.reduce((a,o)=>a+o.total,0))}</b></div>
+  <div class="tile"><small>New (not confirmed)</small><b>${os.filter(o=>o.status==='new').length}</b></div><div class="tile"><small>Payment due</small><b>${rs(due)}</b></div>
+  <div class="tile"><small>Total orders</small><b>${os.length}</b></div></div>
+  <p style="margin-bottom:10px">💡 Change today's prices in <b>Products</b>. Changes go live instantly.</p>
+  <h3 style="margin-bottom:8px">Latest orders</h3>${os.slice(0,6).map(orderCard).join('')||'<div class="empty">No orders yet.</div>'}`;
+}
+function orderCard(o){
+  return `<div class="oc"><div class="row"><b>${esc(o.id)}</b><span class="small">${fmtDT(o.ts)}</span></div>
+  <div><b>${esc(o.name)}</b> • <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> • ${esc(o.type)}</div>
+  <div class="small">${esc(o.address)} • ${esc(DM[o.dm]||'')}${o.when?' • Needed: '+esc(o.when.replace('T',' ')):''}</div>
+  <ul>${o.items.map(i=>`<li>${esc(i.name)} – ${i.qty} ${esc(i.unit)} × ${rs(i.price)} = ${rs(i.amt)}</li>`).join('')}</ul>
+  ${o.note?`<div class="small">📝 ${esc(o.note)}</div>`:''}
+  <div class="row"><b>Total ${rs(o.total)}</b><span>${esc(o.pm)}${o.txn?' • Txn '+esc(o.txn):''}</span></div>
+  <div class="g"><div><label>Order status</label><select onchange="updOrder('${o.id}','status',this.value)">${STATUSES.map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div><label>Payment</label><select onchange="updOrder('${o.id}','payStatus',this.value)">${['unpaid','partial','paid'].map(s=>`<option ${o.payStatus===s?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div><label>Received (Rs)</label><input type="number" min="0" value="${o.paidAmt||0}" onchange="updOrder('${o.id}','paidAmt',+this.value)"></div></div>
+  <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/977${esc(o.phone)}?text=${encodeURIComponent('Hello '+o.name+', your order '+o.id+' ('+rs(o.total)+') is '+o.status+'. – '+CONFIG.SHOP_NAME)}">💬 WhatsApp customer</a>
+  <button class="danger" onclick="delOrder('${o.id}')">Delete</button></div></div>`;
+}
+async function updOrder(id,k,v){
+  const o=S.orders[id]; if(!o) return; o[k]=v;
+  if(k==='payStatus'){ if(v==='paid') o.paidAmt=o.total; if(v==='unpaid') o.paidAmt=0; }
+  if(k==='paidAmt'){ o.payStatus = v>=o.total?'paid':v>0?'partial':'unpaid'; }
+  try{await dbSet('orders/'+id,o);await dbSet(`track/${o.phone}/${id}`,pubOrder(o));toast('Saved')}catch(e){toast('Save failed – login again')}
+  renderAdmin();
+}
+async function delOrder(id){
+  if(!confirm('Delete this order permanently?')) return; const o=S.orders[id];
+  try{await dbDel('orders/'+id);await dbDel(`track/${o.phone}/${id}`);delete S.orders[id];renderAdmin()}catch(e){toast('Delete failed')}
+}
+let oFilter={s:'all',q:''};
+function aOrders(){
+  const L=orderList().filter(o=>(oFilter.s==='all'||o.status===oFilter.s)&&(!oFilter.q||(o.name+o.phone+o.id).toLowerCase().includes(oFilter.q.toLowerCase())));
+  return `<div class="tools"><input placeholder="Search name / phone / order ID" value="${esc(oFilter.q)}" onchange="oFilter.q=this.value;renderAdmin()">
+  <select onchange="oFilter.s=this.value;renderAdmin()"><option value="all">All statuses</option>${STATUSES.map(s=>`<option ${oFilter.s===s?'selected':''}>${s}</option>`).join('')}</select>
+  <button class="ghost" onclick="exportCSV()">⬇ Export CSV</button></div>${L.map(orderCard).join('')||'<div class="empty">No orders.</div>'}`;
+}
+function exportCSV(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Order ID','Date','Name','Phone','Address','Type','Items','Total','Payment method','Payment status','Received','Txn','Status']];
+  orderList().forEach(o=>rows.push([o.id,new Date(o.ts).toLocaleString(),o.name,o.phone,o.address,o.type,o.items.map(i=>`${i.name} ${i.qty}${i.unit}`).join('; '),o.total,o.pm,o.payStatus,o.paidAmt||0,o.txn,o.status]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='fresh-dairy-orders.csv';a.click();
+}
+function aProducts(){
+  return `<p class="small" style="margin-bottom:10px">Every change saves automatically and updates the shop immediately. Set price to 0 for "ask price" items.</p>`+
+  prods().map(p=>`<div class="pe"><div class="wide2"><label>${esc(p.emoji||'')} Name</label><input value="${esc(p.name)}" onchange="pf('${p.id}','name',this.value)"></div>
+  <div><label>Price (Rs)</label><input type="number" min="0" value="${p.price}" onchange="pf('${p.id}','price',+this.value)"></div>
+  <div><label>Unit</label><input value="${esc(p.unit)}" onchange="pf('${p.id}','unit',this.value)"></div>
+  <div><label>Bulk from qty</label><input type="number" min="0" value="${p.bulkMin||0}" onchange="pf('${p.id}','bulkMin',+this.value)"></div>
+  <div><label>Bulk price (Rs)</label><input type="number" min="0" value="${p.bulkPrice||0}" onchange="pf('${p.id}','bulkPrice',+this.value)"></div>
+  <div><label>Category</label><input value="${esc(p.cat)}" onchange="pf('${p.id}','cat',this.value)"></div>
+  <div class="wide2"><label>Description</label><input value="${esc(p.desc||'')}" onchange="pf('${p.id}','desc',this.value)"></div>
+  <div><label>In stock?</label><select onchange="pf('${p.id}','avail',this.value==='1')"><option value="1" ${p.avail!==false?'selected':''}>Yes</option><option value="0" ${p.avail===false?'selected':''}>No (sold out)</option></select></div>
+  <div><button class="danger" onclick="delProd('${p.id}')">Delete</button></div></div>`).join('')+
+  `<h3 style="margin:16px 0 6px">➕ Add product</h3><form class="pe" onsubmit="addProd(event)">
+  <div class="wide2"><label>Name</label><input name="name" required></div><div><label>Price</label><input name="price" type="number" min="0" required></div>
+  <div><label>Unit</label><input name="unit" value="kg" required></div><div><label>Category</label><input name="cat" list="cl" value="Milk" required><datalist id="cl">${[...new Set(prods().map(p=>p.cat))].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div>
+  <div><label>Emoji</label><input name="emoji" value="🥛"></div><div><button>Add</button></div></form>`;
+}
+async function pf(id,k,v){
+  const p=S.products[id]; p[k]=v;
+  try{await dbSet('products/'+id,p);toast('Saved ✓')}catch(e){toast('Save failed – login again')}
+  if(['name','cat','avail','price'].includes(k)){renderAll()}
+}
+async function addProd(e){
+  e.preventDefault(); const v=Object.fromEntries(new FormData(e.target)); let id=slug(v.name); if(S.products[id]) id+='-'+Math.random().toString(36).slice(2,5);
+  const p={id,name:v.name,cat:v.cat,unit:v.unit,price:+v.price,emoji:v.emoji,desc:'',step:1,avail:true,sort:prods().length};
+  S.products[id]=p; try{await dbSet('products/'+id,p);toast('Added ✓')}catch(err){toast('Save failed')}
+  renderAll(); renderAdmin();
+}
+async function delProd(id){
+  if(!confirm('Delete this product?')) return; delete S.products[id];
+  try{await dbDel('products/'+id)}catch(e){toast('Delete failed')} renderAll(); renderAdmin();
+}
+function aCustomers(){
+  const m={}; orderList().forEach(o=>{const c=m[o.phone]??={name:o.name,phone:o.phone,address:o.address,n:0,spent:0,due:0,last:0};if(o.status==='cancelled')return;c.n++;c.spent+=o.total;c.due+=Math.max(0,o.total-(o.paidAmt||0));c.last=Math.max(c.last,o.ts)});
+  const L=Object.values(m).sort((a,b)=>b.last-a.last);
+  return `<table><tr><th>Customer</th><th>Orders</th><th>Total bought</th><th>Due</th><th>Last</th></tr>${L.map(c=>`<tr><td><b>${esc(c.name)}</b><br><a href="https://wa.me/977${esc(c.phone)}" target="_blank" rel="noopener">${esc(c.phone)}</a><div class="small">${esc(c.address)}</div></td><td>${c.n}</td><td>${rs(c.spent)}</td><td>${c.due?`<b style="color:var(--red)">${rs(c.due)}</b>`:'—'}</td><td>${fmtDT(c.last)}</td></tr>`).join('')}</table>${L.length?'':'<div class="empty">No customers yet.</div>'}`;
+}
+function aPayments(){
+  const os=orderList().filter(o=>o.status!=='cancelled'), by={};
+  os.forEach(o=>{by[o.pm]=(by[o.pm]||0)+(o.paidAmt||0)});
+  const un=os.filter(o=>o.payStatus!=='paid');
+  return `<div class="tiles">${['COD','eSewa','Khalti','Bank'].map(m=>`<div class="tile"><small>Received via ${m}</small><b>${rs(by[m]||0)}</b></div>`).join('')}<div class="tile"><small>Total received</small><b>${rs(Object.values(by).reduce((a,b)=>a+b,0))}</b></div></div>
+  <h3 style="margin-bottom:8px">Waiting for payment (${un.length})</h3>
+  <p class="small" style="margin-bottom:8px">eSewa / Khalti / bank payments are NOT auto-verified. Check your app, then mark the order Paid.</p>
+  ${un.map(o=>`<div class="oc"><div class="row"><b>${esc(o.name)} • ${esc(o.id)}</b><b>${rs(o.total-(o.paidAmt||0))} due</b></div><div class="small">${esc(o.pm)}${o.txn?' • Txn: '+esc(o.txn):' • no txn ID'} • ${fmtDT(o.ts)}</div>
+  <button class="ok" style="margin-top:6px" onclick="updOrder('${o.id}','payStatus','paid')">Mark fully paid</button></div>`).join('')||'<div class="empty">All orders are paid 🎉</div>'}`;
+}
+function aSettings(){
+  const s=S.settings;
+  return `<form onsubmit="saveSettings(event)"><h3>Shop</h3>
+  <label>Notice banner (e.g. "No delivery on Holi"; empty = hide)</label><input name="notice" value="${esc(s.notice)}">
+  <label>Delivery fee beyond 1 km (Rs)</label><input name="feeOutside" type="number" min="0" value="${s.feeOutside}">
+  <label>WhatsApp number (with 977)</label><input name="whatsapp" value="${esc(s.whatsapp)}">
+  <h3 style="margin-top:16px">Payment details</h3>
+  <label>eSewa ID / number</label><input name="esewaId" value="${esc(s.esewaId)}">
+  <label>Khalti ID / number</label><input name="khaltiId" value="${esc(s.khaltiId)}">
+  <label>Bank name</label><input name="bankName" value="${esc(s.bankName)}"><label>Account number</label><input name="bankAcc" value="${esc(s.bankAcc)}"><label>Account holder</label><input name="bankHolder" value="${esc(s.bankHolder)}">
+  <h3 style="margin-top:16px">QR codes (upload screenshots)</h3>
+  ${['esewa','khalti','bank'].map(k=>`<div class="pp" style="text-align:left"><b>${k==='bank'?'Bank':k[0].toUpperCase()+k.slice(1)} QR</b> ${s.qr[k]?`<br><img src="${esc(s.qr[k])}" style="max-width:140px"><br>`:'<span class="small"> – not uploaded</span><br>'}<input type="file" accept="image/*" onchange="upQR('${k}',this)"></div>`).join('')}
+  <button class="ok" style="width:100%;margin-top:14px">Save settings</button></form>
+  ${cloud()?'':'<p class="small" style="margin-top:14px">Test mode: <a href="#" onclick="if(confirm(\'Erase all local test data?\')){localStorage.removeItem(\'fdm_db\');location.reload()}return false">reset local data</a></p>'}`;
+}
+function upQR(k,inp){
+  const f=inp.files[0]; if(!f) return; const img=new Image();
+  img.onload=()=>{const sc=Math.min(1,420/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.settings.qr[k]=c.toDataURL('image/jpeg',.85);renderAdmin();toast('Preview ready – tap Save settings')};
+  img.src=URL.createObjectURL(f);
+}
+async function saveSettings(e){
+  e.preventDefault(); const v=Object.fromEntries(new FormData(e.target)); Object.assign(S.settings,{...v,feeOutside:+v.feeOutside});
+  try{await dbSet('settings',S.settings);toast('Settings saved ✓')}catch(err){toast('Save failed – login again')}
+  renderAll();
+}
+
+boot();
+</script>
+</body>
+</html>
