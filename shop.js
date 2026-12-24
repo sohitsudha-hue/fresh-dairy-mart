@@ -1,0 +1,175 @@
+"use strict";
+const S={products:{},settings:{...DEF_SETTINGS,qr:{...DEF_SETTINGS.qr}},cart:localRead('fdm_cart_v2',{}),cat:'All',q:'',loading:true,blockCheckout:false,warning:''};
+const prods=()=>Object.values(S.products).sort((a,b)=>(a.sort||0)-(b.sort||0));
+const saveCart=()=>localSave('fdm_cart_v2',S.cart);
+const wa=()=>CONFIG.WHATSAPP;
+async function boot(){
+  if(!cloud()){
+    S.products=defaultsMap();
+    S.warning='Confirm today’s prices on WhatsApp. Online order tracking is not connected yet.';
+  } else {
+    try{
+      const c=await deadline(connect('customer'));
+      const [p,s]=await deadline(Promise.all([dbGet(c,'products'),dbGet(c,'settings')]));
+      S.products=productMap(p);
+      S.settings={...DEF_SETTINGS,...(s||{}),qr:{...DEF_SETTINGS.qr,...(s?.qr||{})}};
+      if(!Object.keys(S.products).length) S.warning='The shop is updating its catalogue. Please contact us on WhatsApp.';
+    }catch(e){S.blockCheckout=true;S.warning='Live product prices are unavailable. Please contact us on WhatsApp.';}
+  }
+  S.loading=false;
+  if(!S.cart || typeof S.cart !== 'object' || Array.isArray(S.cart))S.cart={};
+  for(const id of Object.keys(S.cart))if(!S.products[id]||S.products[id].avail===false||!(S.products[id].price>0))delete S.cart[id];
+  saveCart(); renderAll();
+}
+/* ---------- shop ---------- */
+function renderAll(){
+  const n = $('#notice'); n.hidden = !S.settings.notice && !S.warning; n.textContent = [S.warning,S.settings.notice].filter(Boolean).join(' • ');
+  const cats = ['All',...new Set(prods().map(p=>p.cat))];
+  $('#cats').innerHTML = cats.map(c=>`<button class="${S.cat===c?'on':''}" onclick="setCat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const q = S.q.toLowerCase();
+  const list = prods().filter(p=>(S.cat==='All'||p.cat===S.cat)&&(!q||(p.name+p.desc+p.cat).toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">No products found.</div>';
+  const lines = cartLines().length;
+  $('#cartBtn').textContent = `🛒 Cart (${lines})`;
+}
+function card(p){
+  const q = Number(S.cart[p.id])||0, ok = p.avail!==false;
+  let act;
+  if(!ok) act = '<button disabled>Out of stock today</button>';
+  else if(!(p.price>0)) act = `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa()}?text=${encodeURIComponent('Hello, I want a quote for: '+p.name)}">💬 Ask price</a>`;
+  else if(q>0) act = `<div class="step"><button onclick="chg('${p.id}',-1)">−</button><b>${q} ${esc(p.unit)}</b><button onclick="chg('${p.id}',1)">+</button></div>`;
+  else act = `<button onclick="chg('${p.id}',1)">Add to cart</button>`;
+  return `<div class="card"><div class="ph">${productImage(p)}</div><h3>${esc(p.name)}</h3><div class="d">${esc(p.desc||'')}</div>
+  <div class="pr">${p.price>0?`<b>${rs(p.price)}</b> <span>/ ${esc(p.unit)}</span>`:'<b>On request</b>'}</div>
+  ${p.bulkPrice>0&&p.bulkMin>0?`<div class="bk">Bulk ${esc(p.bulkMin)}+ ${esc(p.unit)}: ${rs(p.bulkPrice)}</div>`:''}
+  <div class="act">${act}</div></div>`;
+}
+function setCat(c){S.cat=c;renderAll()}
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderAll()});
+function chg(id,d){
+  const p=S.products[id]; if(!p || p.avail===false || !(p.price>0)) return;
+  let q=Math.round(((Number(S.cart[id])||0)+d*(p.step||1))*100)/100;
+  if(q<=0) delete S.cart[id]; else S.cart[id]=Math.min(10000,q);
+  saveCart(); renderAll(); if(!$('#modal').hidden && S.view==='cart') openCart();
+}
+
+/* ---------- modal ---------- */
+function openM(html,wide){$('#sheet').className='sheet'+(wide?' wide':'');$('#sheet').innerHTML=html;$('#modal').hidden=false}
+function closeM(){$('#modal').hidden=true;S.view=''}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal'&&S.view!=='admin')closeM()});
+
+/* ---------- cart ---------- */
+function cartLines(){
+  return Object.keys(S.cart).map(id=>{const p=S.products[id];if(!p||p.avail===false||!(p.price>0))return null;const q=Number(S.cart[id]),pr=priceFor(p,q);if(!Number.isFinite(q)||q<=0||q>10000)return null;return{id,name:p.name,unit:p.unit,qty:q,price:pr,bulk:pr!==p.price,amt:Math.round(pr*q)}}).filter(Boolean);
+}
+function openCart(){
+  S.view='cart'; const L=cartLines(), sub=L.reduce((a,l)=>a+l.amt,0);
+  openM(`<div class="row"><h2>🛒 Your cart</h2><button class="ghost" onclick="closeM()">✕</button></div>
+  ${L.length?L.map(l=>`<div class="line"><div><b>${esc(l.name)}</b><div class="small">${rs(l.price)} / ${esc(l.unit)}${l.bulk?' • bulk price applied ✅':''}</div></div>
+   <div class="step"><button onclick="chg('${l.id}',-1)">−</button><b>${l.qty}</b><button onclick="chg('${l.id}',1)">+</button></div><b>${rs(l.amt)}</b></div>`).join('')
+   +`<div class="tot big"><span>Subtotal</span><span>${rs(sub)}</span></div><p class="small" style="margin:6px 0 12px">Delivery is chosen at checkout. Free within 1 km of Malangwa.</p>
+   <button style="width:100%" onclick="openCheckout()">Proceed to checkout</button>`
+   :'<div class="empty">Your cart is empty.</div>'}`);
+}
+
+/* ---------- checkout ---------- */
+function openCheckout(){
+  if(S.loading || S.blockCheckout) return toast('Live prices unavailable. Please contact us on WhatsApp.');
+  S.view='checkout'; const mine={};
+  openM(`<div class="row"><h2>Checkout</h2><button class="ghost" onclick="openCart()">← Cart</button></div>
+  <form id="cf" onsubmit="submitOrder(event)">
+  <label>Your name *</label><input name="name" maxlength="100" autocomplete="name" required value="${esc(mine.name||'')}">
+  <label>Mobile number *</label><input name="phone" required inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98XXXXXXXX" value="${esc(mine.phone||'')}">
+  <label>Delivery address / landmark *</label><textarea name="address" rows="2" maxlength="400" autocomplete="street-address" required>${esc(mine.address||'')}</textarea>
+  <label>Order type</label><select name="type"><option value="Retail">Retail (home use)</option><option value="Bulk">Bulk / Wholesale</option><option value="Event">Marriage / Birthday / Festival</option></select>
+  <label>Needed on (date & time, for cakes & events)</label><input type="datetime-local" name="when">
+  <label>Delivery</label><select name="dm" onchange="payPanel()">
+    <option value="free">🚚 Home delivery – within 1 km of Malangwa (FREE)</option>
+    <option value="paid">🏍️ Home delivery – beyond 1 km (${rs(S.settings.feeOutside)})</option>
+    <option value="pickup">🏪 Pick up from shop (FREE)</option></select>
+  <label>Payment method</label><select name="pm" onchange="payPanel()">
+    <option value="COD">💵 Cash on delivery</option><option value="eSewa">eSewa</option><option value="Khalti">Khalti</option><option value="Bank">Bank transfer (QR)</option></select>
+  <div id="pp"></div>
+  <label>Note (cake name/message, flavour, special request)</label><textarea name="note" rows="2" maxlength="600"></textarea>
+  <div id="sum" style="margin-top:12px"></div>
+  <button class="ok" style="width:100%;margin-top:10px" id="placeBtn">Continue to WhatsApp</button>
+  <p class="small" style="margin-top:6px">WhatsApp opens with your order. Tap Send in WhatsApp to confirm. Prices, delivery distance and payment are confirmed by the shop.</p></form>`);
+  payPanel();
+}
+function feeFor(dm){return dm==='paid'?Number(S.settings.feeOutside)||0:0}
+function payPanel(){
+  const f=$('#cf'); if(!f) return; const pm=f.elements.pm.value, dm=f.elements.dm.value, L=cartLines();
+  const sub=L.reduce((a,l)=>a+l.amt,0), fee=feeFor(dm), tot=sub+fee, s=S.settings;
+  $('#sum').innerHTML=`<div class="tot"><span>Subtotal</span><span>${rs(sub)}</span></div><div class="tot"><span>Delivery</span><span>${fee?rs(fee):'FREE'}</span></div><div class="tot big"><span>Total</span><span>${rs(tot)}</span></div>`;
+  const oldTxn=f.elements.txn?.value||''; let h='';
+  if(pm!=='COD'){
+    const key=pm.toLowerCase(), img=safeImage(s.qr[key]), id=pm==='eSewa'?s.esewaId:pm==='Khalti'?s.khaltiId:'';
+    h=`<div class="pp"><b>${pm} • ${rs(tot)}</b>${img?`<div style="margin:8px 0"><img src="${esc(img)}" alt="${pm} QR"></div>`:'<p class="small">No QR added yet. Confirm payment details with the shop before paying.</p>'}
+    ${id?`<div>${pm} ID: <b>${esc(id)}</b></div>`:''}
+    ${pm==='Bank'&&(s.bankAcc||s.bankName)?`<div>${esc(s.bankName)}<br>A/C: <b>${esc(s.bankAcc)}</b><br>${esc(s.bankHolder)}</div>`:''}
+    <label>Transaction / reference ID (optional)</label><input name="txn" maxlength="100" placeholder="Paste after paying">
+    <p class="small" style="margin-top:6px">Send the payment screenshot on WhatsApp with your order ID. We confirm payment manually.</p></div>`;
+  }
+  $('#pp').innerHTML=h; if(f.elements.txn) f.elements.txn.value=oldTxn;
+}
+function makeOrder(v,L){
+  const phone=digits(v.phone).replace(/^977(?=9[78]\d{8}$)/,'');
+  if(!/^9[78]\d{8}$/.test(phone)) throw new Error('Enter a valid Nepal mobile number');
+  if(!v.name.trim()||!v.address.trim()) throw new Error('Enter your name and address');
+  if(!L.length) throw new Error('Your cart is empty');
+  const sub=L.reduce((a,l)=>a+l.amt,0),fee=feeFor(v.dm);
+  const id='FDM-'+crypto.randomUUID();
+  return {id,ts:Date.now(),name:v.name.trim(),phone,address:v.address.trim(),type:v.type,when:v.when||'',note:(v.note||'').trim(),
+    dm:v.dm,items:L.map(({id,name,unit,qty,price,amt})=>({id,name,unit,qty,price,amt})),sub,fee,total:sub+fee,
+    pm:v.pm,txn:(v.txn||'').trim(),status:'new',payStatus:'unpaid',paidAmt:0};
+}
+function waText(o){
+  return 'New order – '+CONFIG.SHOP_NAME+'\nOrder ID: '+o.id+'\nName: '+o.name+'\nPhone: '+o.phone+'\nAddress: '+o.address+'\nType: '+o.type+(o.when?'\nNeeded: '+o.when.replace('T',' '):'')+'\nDelivery: '+DM[o.dm]+'\n\nItems:\n'+o.items.map(i=>'• '+i.name+' – '+i.qty+' '+i.unit+' × '+rs(i.price)+' = '+rs(i.amt)).join('\n')+'\n\nSubtotal: '+rs(o.sub)+'\nDelivery: '+(o.fee?rs(o.fee):'FREE')+'\nTotal: '+rs(o.total)+'\nPayment: '+o.pm+(o.txn?' (Reference: '+o.txn+')':'')+(o.note?'\nNote: '+o.note:'')+'\nPlease confirm availability, price, delivery and payment.';
+}
+async function submitOrder(e){
+  e.preventDefault();
+  const f=e.target, v=Object.fromEntries(new FormData(f));
+  let o;try{o=makeOrder(v,cartLines())}catch(err){return toast(err.message)}
+  const button=$('#placeBtn');button.disabled=true;button.textContent='Preparing order…';
+  const url='https://wa.me/'+wa()+'?text='+encodeURIComponent(waText(o));
+  let saved=false;
+  if(cloud()){
+    try{
+      const c=await deadline(customerSession(),6500);
+      o.customerUid=c.a.currentUser.uid;
+      await deadline(dbSet(c,'orders/'+o.id,o),6500);
+      saved=true;
+    }catch(err){console.warn('Online order save was not confirmed',err.message)}
+  }
+  const old=localRead('fdm_order_history_v2',[]);
+  localSave('fdm_order_history_v2',[{id:o.id,ts:o.ts,items:o.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),total:o.total,saved},...(Array.isArray(old)?old:[])].slice(0,50));
+  // Preserve the cart until the shopper chooses to start a new order; a WhatsApp draft is not a confirmed send.
+  showDone(o,url,saved);
+  window.location.assign(url);
+}
+function showDone(o,url,saved){
+  S.view='done';
+  openM('<div style="text-align:center"><h2>Order ready to send</h2><p style="overflow-wrap:anywhere">Order ID: '+esc(o.id)+'</p><p><b>'+rs(o.total)+'</b></p><p style="margin:12px 0">'+(saved?'Order request saved online.':'Online saving not confirmed. Please send the WhatsApp message.')+' <b>Tap Send in WhatsApp to submit your order to the shop.</b></p><a class="btn" style="width:100%" href="'+esc(url)+'">Open WhatsApp again</a><div class="stack"><button class="ghost" onclick="openCart()">Back to cart</button><button onclick="startNewOrder()">Start new order</button></div></div>');
+}
+function startNewOrder(){S.cart={};saveCart();renderAll();closeM()}
+async function openTrack(){
+  S.view='track';
+  openM('<div class="row"><h2>My orders</h2><button class="ghost" onclick="closeM()">✕</button></div><p class="small">History is private to this browser. An order saved online is a request until the shop confirms it. If you switch devices or clear browser data, ask the shop using your order ID.</p><div id="tr" style="margin:12px 0">Loading…</div><div class="stack"><a class="btn" href="https://wa.me/'+wa()+'">Contact shop</a><button class="ghost" onclick="clearHistory()">Clear this device’s history</button></div>');
+  const raw=localRead('fdm_order_history_v2',[]), history=(Array.isArray(raw)?raw:[]).filter(o=>safeId(o.id));
+  let c=null;
+  if(cloud()&&history.length){try{c=await deadline(customerSession(),6500)}catch{}}
+  const originalTrack=$('#tr');
+  const entries=await Promise.all(history.map(async o=>{
+    let latest=null;
+    if(c){try{latest=await deadline(dbGet(c,'orders/'+o.id),6500)}catch{}}
+    return '<div class="oc"><b style="overflow-wrap:anywhere">'+esc(o.id)+'</b><div class="small">'+esc(fmtDT(o.ts))+'</div><p>'+esc(o.items)+'</p><p><b>'+rs(latest?.total??o.total)+'</b> • '+esc(latest?.status||'WhatsApp confirmation needed')+'</p><p class="small">Payment: '+esc(latest?.payStatus||'Not verified')+'</p></div>';
+  }));
+  if($('#tr')===originalTrack)originalTrack.innerHTML=entries.join('')||'<div class="empty">No orders on this device yet.</div>';
+}
+async function clearHistory(){
+  if(!confirm('Clear order history and sign out this browser? This will not delete shop records.'))return;
+  localSave('fdm_order_history_v2',[]);
+  if(cloud())try{const c=await connect('customer');await c.auth.signOut(c.a)}catch{}
+  openTrack();
+}
+boot();
