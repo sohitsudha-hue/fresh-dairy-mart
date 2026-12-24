@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Owner Dashboard | Fresh Dairy Mart</title>
+<link rel="stylesheet" href="shop.css">
+</head>
+<body>
+<header class="admin-head">
+<div class="logo">🥛 Fresh Dairy Mart<small>Owner Dashboard • Malangwa</small></div>
+<a href="./">Customer shop ↗</a>
+</header>
+<main id="adminMain">
+<section id="login" class="panel">
+<h1>Owner login</h1>
+<p class="small">Sign in using your private Firebase owner account.</p>
+<div class="status" id="loginStatus" role="status" hidden></div>
+<form id="loginForm">
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="loginBtn" type="submit" style="width:100%;margin-top:14px">Log in</button>
+</form>
+</section>
+<section id="dashboard" hidden>
+<div class="row"><div><h1>Manage your shop</h1><p class="small" id="signedIn"></p></div><button class="ghost" id="logout">Log out</button></div>
+<div id="adminStatus" class="status" role="status" hidden></div>
+<nav id="adminNav" aria-label="Owner navigation">
+<button data-tab="products" class="on">Products</button>
+<button data-tab="orders">Orders</button>
+<button data-tab="payments">Payments</button>
+<button data-tab="settings">Settings</button>
+</nav>
+<div id="page" style="margin-top:12px"></div>
+</section>
+</main>
+<script src="firebase-config.js"></script>
+<script src="shared.js"></script>
+<script src="catalog.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
