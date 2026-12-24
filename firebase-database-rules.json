@@ -1,0 +1,192 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "products": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      "$id": {
+        ".validate": "newData.hasChildren(['id','name','cat','unit','price','step','avail','sort']) && newData.child('id').val() === $id",
+        "id": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+        },
+        "cat": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+        },
+        "unit": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+        },
+        "price": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+        },
+        "bulkMin": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+        },
+        "bulkPrice": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+        },
+        "step": {
+          ".validate": "newData.isNumber() && newData.val() >= 0.1 && newData.val() <= 100"
+        },
+        "emoji": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 16"
+        },
+        "desc": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 400"
+        },
+        "avail": {
+          ".validate": "newData.isBoolean()"
+        },
+        "sort": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+        },
+        "image": {
+          ".validate": "newData.isString() && newData.val().length <= 500000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      "notice": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+      },
+      "feeOutside": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+      },
+      "whatsapp": {
+        ".validate": "newData.val() === '9779819609168'"
+      },
+      "esewaId": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+      },
+      "khaltiId": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+      },
+      "bankName": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+      },
+      "bankAcc": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+      },
+      "bankHolder": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+      },
+      "qr": {
+        "esewa": {
+          ".validate": "newData.isString() && newData.val().length <= 500000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))"
+        },
+        "khalti": {
+          ".validate": "newData.isString() && newData.val().length <= 500000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))"
+        },
+        "bank": {
+          ".validate": "newData.isString() && newData.val().length <= 500000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/))"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "$other": {
+        ".validate": "false"
+      }
+    },
+    "orders": {
+      ".read": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      "$id": {
+        ".read": "(auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && data.child('customerUid').val() === auth.uid)",
+        ".write": "(auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'new' && newData.child('payStatus').val() === 'unpaid' && newData.child('paidAmt').val() === 0)",
+        ".validate": "newData.hasChildren(['id', 'customerUid', 'ts', 'name', 'phone', 'address', 'type', 'dm', 'items', 'sub', 'fee', 'total', 'pm', 'status', 'payStatus', 'paidAmt']) && newData.child('id').val() === $id && newData.child('total').val() === newData.child('sub').val() + newData.child('fee').val() && ((newData.child('dm').val() === 'paid' && newData.child('fee').val() >= 0) || (newData.child('dm').val() !== 'paid' && newData.child('fee').val() === 0))",
+        "id": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
+        },
+        "customerUid": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4102444800000 && newData.val() % 1 === 0"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().matches(/^9[78][0-9]{8}$/)"
+        },
+        "address": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400"
+        },
+        "type": {
+          ".validate": "newData.isString() && (newData.val() === 'Retail' || newData.val() === 'Bulk' || newData.val() === 'Event')"
+        },
+        "when": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 600"
+        },
+        "dm": {
+          ".validate": "newData.isString() && (newData.val() === 'free' || newData.val() === 'paid' || newData.val() === 'pickup')"
+        },
+        "items": {
+          ".validate": "newData.hasChildren()",
+          "$i": {
+            ".validate": "newData.hasChildren(['id', 'name', 'unit', 'qty', 'price', 'amt']) && newData.child('amt').val() >= newData.child('qty').val() * newData.child('price').val() - 0.5 && newData.child('amt').val() <= newData.child('qty').val() * newData.child('price').val() + 0.5",
+            "id": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+            },
+            "unit": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+            },
+            "qty": {
+              ".validate": "newData.isNumber() && newData.val() >= 0.1 && newData.val() <= 10000"
+            },
+            "price": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+            },
+            "amt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000 && newData.val() % 1 === 0"
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "sub": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000000 && newData.val() % 1 === 0"
+        },
+        "fee": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+        },
+        "total": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000000 && newData.val() % 1 === 0"
+        },
+        "pm": {
+          ".validate": "newData.isString() && (newData.val() === 'COD' || newData.val() === 'eSewa' || newData.val() === 'Khalti' || newData.val() === 'Bank')"
+        },
+        "txn": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 100"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'new' || newData.val() === 'confirmed' || newData.val() === 'preparing' || newData.val() === 'out for delivery' || newData.val() === 'delivered' || newData.val() === 'cancelled')"
+        },
+        "payStatus": {
+          ".validate": "newData.isString() && (newData.val() === 'unpaid' || newData.val() === 'partial' || newData.val() === 'paid')"
+        },
+        "paidAmt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    }
+  }
+}
