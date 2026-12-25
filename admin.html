@@ -6,6 +6,19 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Owner Dashboard | Fresh Dairy Mart</title>
 <link rel="stylesheet" href="shop.css">
+<style>
+#adminNav{display:flex;flex-wrap:wrap;gap:6px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:14px}
+#adminNav button{flex:1 1 auto;white-space:nowrap;background:#edf3fa;color:#14213d}
+#adminNav button.on{background:#126b42;color:white}
+.report-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.report-tile{background:white;border:1px solid var(--line);min-width:0}
+.report-tile b{overflow-wrap:anywhere;color:#126b42;font-size:clamp(18px,4.4vw,25px)}
+#adminMain details{margin:12px 0}
+#adminMain summary{cursor:pointer;color:#0b5ed7;font-weight:600}
+#adminMain .oc p{overflow-wrap:anywhere;margin:5px 0}
+@media(min-width:700px){.report-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:440px){#adminMain{padding:10px}#adminNav{position:static}#adminNav button{font-size:14px;padding:8px}}
+</style>
 </head>
 <body>
 <header class="admin-head">
@@ -27,9 +40,13 @@
 <div class="row"><div><h1>Manage your shop</h1><p class="small" id="signedIn"></p></div><button class="ghost" id="logout">Log out</button></div>
 <div id="adminStatus" class="status" role="status" hidden></div>
 <nav id="adminNav" aria-label="Owner navigation">
-<button data-tab="products" class="on">Products</button>
+<button data-tab="dashboard" class="on">Dashboard</button>
 <button data-tab="orders">Orders</button>
+<button data-tab="delivery">Delivery</button>
 <button data-tab="payments">Payments</button>
+<button data-tab="reports">Daily reports</button>
+<button data-tab="customers">Customers</button>
+<button data-tab="products">Products</button>
 <button data-tab="settings">Settings</button>
 </nav>
 <div id="page" style="margin-top:12px"></div>
@@ -38,6 +55,6 @@
 <script src="firebase-config.js"></script>
 <script src="shared.js"></script>
 <script src="catalog.js"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=reports-1"></script>
 </body>
 </html>
