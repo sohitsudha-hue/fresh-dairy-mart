@@ -4,7 +4,7 @@
     ".write": false,
     "products": {
       ".read": true,
-      ".write": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      ".write": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
       "$id": {
         ".validate": "newData.hasChildren(['id','name','cat','unit','price','step','avail','sort']) && newData.child('id').val() === $id",
         "id": {
@@ -53,7 +53,7 @@
     },
     "settings": {
       ".read": true,
-      ".write": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      ".write": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
       "notice": {
         ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
       },
@@ -97,10 +97,10 @@
       }
     },
     "orders": {
-      ".read": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      ".read": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
       "$id": {
-        ".read": "(auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && data.child('customerUid').val() === auth.uid)",
-        ".write": "(auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'new' && newData.child('payStatus').val() === 'unpaid' && newData.child('paidAmt').val() === 0)",
+        ".read": "(auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && data.child('customerUid').val() === auth.uid)",
+        ".write": "(auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'new' && newData.child('payStatus').val() === 'unpaid' && newData.child('paidAmt').val() === 0)",
         ".validate": "newData.hasChildren(['id', 'customerUid', 'ts', 'name', 'phone', 'address', 'type', 'dm', 'items', 'sub', 'fee', 'total', 'pm', 'status', 'payStatus', 'paidAmt']) && newData.child('id').val() === $id && newData.child('total').val() === newData.child('sub').val() + newData.child('fee').val() && ((newData.child('dm').val() === 'paid' && newData.child('fee').val() >= 0) || (newData.child('dm').val() !== 'paid' && newData.child('fee').val() === 0))",
         "id": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
