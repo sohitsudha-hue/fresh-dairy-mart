@@ -4,7 +4,7 @@
     ".write": false,
     "products": {
       ".read": true,
-      ".write": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      ".write": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
       "$id": {
         ".validate": "newData.hasChildren(['id','name','cat','unit','price','step','avail','sort']) && newData.child('id').val() === $id",
         "id": {
@@ -53,7 +53,7 @@
     },
     "settings": {
       ".read": true,
-      ".write": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      ".write": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
       "notice": {
         ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
       },
@@ -97,10 +97,10 @@
       }
     },
     "orders": {
-      ".read": "auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password'",
+      ".read": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
       "$id": {
-        ".read": "(auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && data.child('customerUid').val() === auth.uid)",
-        ".write": "(auth != null && auth.uid === 'REPLACE_WITH_OWNER_UID' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'new' && newData.child('payStatus').val() === 'unpaid' && newData.child('paidAmt').val() === 0)",
+        ".read": "(auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && data.child('customerUid').val() === auth.uid)",
+        ".write": "(auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && newData.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'new' && newData.child('payStatus').val() === 'unpaid' && newData.child('paidAmt').val() === 0)",
         ".validate": "newData.hasChildren(['id', 'customerUid', 'ts', 'name', 'phone', 'address', 'type', 'dm', 'items', 'sub', 'fee', 'total', 'pm', 'status', 'payStatus', 'paidAmt']) && newData.child('id').val() === $id && newData.child('total').val() === newData.child('sub').val() + newData.child('fee').val() && ((newData.child('dm').val() === 'paid' && newData.child('fee').val() >= 0) || (newData.child('dm').val() !== 'paid' && newData.child('fee').val() === 0))",
         "id": {
           ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
@@ -185,6 +185,57 @@
         },
         "$other": {
           ".validate": "false"
+        }
+      }
+    },
+    "businessRecords": {
+      ".read": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
+      ".write": "auth != null && auth.uid === '20uCNszALAdHt99gLJYQg0hRovI3' && auth.token.firebase.sign_in_provider === 'password'",
+      "$id": {
+        ".validate": "newData.hasChild('version') && newData.child('version').isNumber() && ((!data.child('version').exists() && newData.child('version').val() === 1) || (data.child('version').exists() && newData.child('version').val() === data.child('version').val() + 1))",
+        "version": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+        },
+        "delivery": {
+          ".validate": "newData.hasChildren(['day','recordedAt'])",
+          "day": {
+            ".validate": "newData.isString() && newData.val().matches(/^\\d{4}-\\d{2}-\\d{2}$/)"
+          },
+          "recordedAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "payments": {
+          "$payment": {
+            ".validate": "newData.hasChildren(['amount','method','reference','day','kind','recordedAt']) && (!data.exists() || (newData.child('amount').val() === data.child('amount').val() && newData.child('method').val() === data.child('method').val() && newData.child('reference').val() === data.child('reference').val() && newData.child('day').val() === data.child('day').val() && newData.child('kind').val() === data.child('kind').val() && newData.child('recordedAt').val() === data.child('recordedAt').val()))",
+            "amount": {
+              ".validate": "newData.isNumber() && newData.val() !== 0 && newData.val() >= -100000000 && newData.val() <= 100000000 && newData.val() % 1 === 0"
+            },
+            "method": {
+              ".validate": "newData.val() === 'COD' || newData.val() === 'eSewa' || newData.val() === 'Khalti' || newData.val() === 'Bank'"
+            },
+            "reference": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "day": {
+              ".validate": "newData.isString() && newData.val().matches(/^\\d{4}-\\d{2}-\\d{2}$/)"
+            },
+            "kind": {
+              ".validate": "newData.val() === 'receive' || newData.val() === 'backfill' || newData.val() === 'correction'"
+            },
+            "recordedAt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }
