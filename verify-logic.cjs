@@ -24,11 +24,11 @@ function setup(scripts,config={}){
  const order=t.run('makeOrder('+JSON.stringify(customer)+',cartLines())');
  assert.equal(order.total,190);assert.equal(order.phone,'9800000000');assert.equal(order.status,'new');assert.equal(order.paidAmt,0);
  await t.run('submitOrder({preventDefault(){},target:{data:'+JSON.stringify(customer)+'}})');
- const url=new URL(t.loc.assigned);assert.equal(url.pathname,'/9779819609168');assert.match(url.searchParams.get('text'),/Total: Rs 190/);assert.match(url.searchParams.get('text'),/Buffalo Milk/);assert.match(url.searchParams.get('text'),/Fresh Curd/);
+ const href=t.element('#sheet').innerHTML.match(/href="([^"]+)"/)[1];const url=new URL(href.replace(/&amp;/g,'&'));assert.equal(url.pathname,'/9779819609168');assert.match(url.searchParams.get('text'),/Total: Rs 190/);assert.match(url.searchParams.get('text'),/Buffalo Milk/);assert.match(url.searchParams.get('text'),/Fresh Curd/);
  const history=JSON.parse(t.mem.get('fdm_order_history_v2'));assert.equal(history.length,1);assert(!('address' in history[0]));assert(!('phone' in history[0]));assert.equal(history[0].saved,false);
- assert.match(t.element('#sheet').innerHTML,/Tap Send in WhatsApp/);
+ assert.match(t.element('#sheet').innerHTML,/Online order not confirmed/);assert.equal(t.loc.assigned,'');
  assert.equal(t.run('safeImage("javascript:alert(1)")'),'');assert.equal(t.run('esc("<script>")'),'&lt;script&gt;');
- console.log('PASS: original catalog, bulk rates, half-unit cart, stock filtering, totals, phone validation, WhatsApp redirect, no local contact info.');
+ console.log('PASS: original catalog, bulk rates, half-unit cart, stock filtering, totals, phone validation, explicit WhatsApp fallback, no contact info in summary history.');
  t=setup(['admin.js']);assert.equal(t.element('#loginForm').hidden,true);assert.match(t.element('#loginStatus').textContent,/No public test password/);assert.throws(()=>t.run('requireOwner()'),/Owner login required/);
  t=setup(['admin.js'],{OWNER_UID:'owner-test',FIREBASE:{apiKey:'fake',authDomain:'fake',projectId:'fake',databaseURL:'fake',appId:'fake'}});
  t.run(`let writes=[];let fakeData={products:defaultsMap(),orders:{},settings:DEF_SETTINGS};const mock={a:{currentUser:{uid:'owner-test',email:'owner@example.test'}},db:{ref:(_,p)=>p,get:async p=>({val:()=>fakeData[p]??null}),set:async(p,v)=>{writes.push([p,v]);const [root,id]=p.split('/');if(id){fakeData[root]??={};if(v===null)delete fakeData[root][id];else fakeData[root][id]=v}else fakeData[root]=v}},d:{}};C=mock;`);
@@ -42,7 +42,8 @@ function setup(scripts,config={}){
  t.run('fakeData.orders={ "FDM-test":{id:"FDM-test",ts:Date.now(),name:"Test Customer",phone:"9800000000",address:"<script>test</script>",status:"new",items:[{name:"Milk",qty:1,unit:"litre",price:130,amt:130}],dm:"free",total:130,paidAmt:100,pm:"COD",payStatus:"partial"}}');
  await t.run('refresh()');assert.match(t.run('orderCard(orders["FDM-test"])'),/&lt;script&gt;/);t.run('renderPayments()');assert.match(t.element('#page').innerHTML,/Rs 100/);
  const rules=JSON.parse(fs.readFileSync(__dirname+'/firebase-database-rules.json')).rules;
- assert.equal(rules['.read'],false);assert.equal(rules['.write'],false);assert.equal(rules.products['.read'],true);assert.match(rules.products['.write'],/REPLACE_WITH_OWNER_UID/);assert.match(rules.orders.$id['.read'],/customerUid/);assert.match(rules.orders.$id['.write'],/!data.exists\(\)/);assert.equal(rules.track,undefined);
+ assert.equal(rules['.read'],false);assert.equal(rules['.write'],false);assert.equal(rules.products['.read'],true);assert.match(rules.products['.write'],/auth.uid === '[^']+'/);assert.match(rules.orders.$id['.read'],/customerUid/);assert.match(rules.orders.$id['.write'],/!data.exists\(\)/);assert.equal(rules.track,undefined);
  console.log('PASS: owner lockout, mocked product price/stock changes, owner edit fields, escaped customer text, payment summary, static security-rule checks.');
  console.log('NOTE: real-browser tests and deployed Firebase rule evaluation require a browser binary and configured Firebase project/emulator.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+

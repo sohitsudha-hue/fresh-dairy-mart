@@ -26,11 +26,15 @@ async function connect(role){
   })().catch(e=>{connection=null;throw e});
   return connection;
 }
+let customerLogin;
 async function customerSession(){
-  const c=await connect('customer');
-  if(!c.a.currentUser) await c.auth.signInAnonymously(c.a);
-  if(!c.a.currentUser.isAnonymous) throw new Error('Customer session unavailable');
-  return c;
+  if(!customerLogin)customerLogin=(async()=>{
+    const c=await connect('customer');
+    if(!c.a.currentUser) await c.auth.signInAnonymously(c.a);
+    if(!c.a.currentUser?.isAnonymous) throw new Error('Customer session unavailable');
+    return c;
+  })().finally(()=>{customerLogin=null});
+  return customerLogin;
 }
 const dbGet = async(c,path) => (await c.db.get(c.db.ref(c.d,path))).val();
 const dbSet = async(c,path,data) => c.db.set(c.db.ref(c.d,path),data);
@@ -40,3 +44,4 @@ function productImage(p){
   const img=safeImage(p.image);
   return img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy">':esc(p.emoji||'🥛');
 }
+

@@ -1,5 +1,5 @@
 "use strict";
-const S={products:{},settings:{...DEF_SETTINGS,qr:{...DEF_SETTINGS.qr}},cart:localRead('fdm_cart_v2',{}),cat:'All',q:'',loading:true,blockCheckout:false,warning:''};
+const S={products:{},settings:{...DEF_SETTINGS,qr:{...DEF_SETTINGS.qr}},cart:localRead('fdm_cart_v2',{}),cat:'All',q:'',loading:true,blockCheckout:false,warning:'',submitting:false};
 const prods=()=>Object.values(S.products).sort((a,b)=>(a.sort||0)-(b.sort||0));
 const saveCart=()=>localSave('fdm_cart_v2',S.cart);
 const wa=()=>CONFIG.WHATSAPP;
@@ -20,6 +20,7 @@ async function boot(){
   if(!S.cart || typeof S.cart !== 'object' || Array.isArray(S.cart))S.cart={};
   for(const id of Object.keys(S.cart))if(!S.products[id]||S.products[id].avail===false||!(S.products[id].price>0))delete S.cart[id];
   saveCart(); renderAll();
+  if(cloud()&&!S.blockCheckout)deadline(customerSession(),15000).catch(err=>{S.warning=saveError(err);renderAll();});
 }
 /* ---------- shop ---------- */
 function renderAll(){
@@ -55,8 +56,8 @@ function chg(id,d){
 
 /* ---------- modal ---------- */
 function openM(html,wide){$('#sheet').className='sheet'+(wide?' wide':'');$('#sheet').innerHTML=html;$('#modal').hidden=false}
-function closeM(){$('#modal').hidden=true;S.view=''}
-$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal'&&S.view!=='admin')closeM()});
+function closeM(){if(S.submitting)return;$('#modal').hidden=true;S.view=''}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal'&&!S.submitting)closeM()});
 
 /* ---------- cart ---------- */
 function cartLines(){
@@ -74,6 +75,8 @@ function openCart(){
 
 /* ---------- checkout ---------- */
 function openCheckout(){
+  if(S.submitting)return;
+  if(pendingOrders().length){openTrack();return toast('Retry or contact the shop about your pending order before creating another.');}
   if(S.loading || S.blockCheckout) return toast('Live prices unavailable. Please contact us on WhatsApp.');
   S.view='checkout'; const mine={};
   openM(`<div class="row"><h2>Checkout</h2><button class="ghost" onclick="openCart()">← Cart</button></div>
@@ -92,8 +95,8 @@ function openCheckout(){
   <div id="pp"></div>
   <label>Note (cake name/message, flavour, special request)</label><textarea name="note" rows="2" maxlength="600"></textarea>
   <div id="sum" style="margin-top:12px"></div>
-  <button class="ok" style="width:100%;margin-top:10px" id="placeBtn">Continue to WhatsApp</button>
-  <p class="small" style="margin-top:6px">WhatsApp opens with your order. Tap Send in WhatsApp to confirm. Prices, delivery distance and payment are confirmed by the shop.</p></form>`);
+  <button class="ok" style="width:100%;margin-top:10px" id="placeBtn">Place online order</button>
+  <p class="small" style="margin-top:6px">Your order is sent to the shop online. WhatsApp is optional after a successful save. Prices, delivery distance and payment are confirmed by the shop.</p></form>`);
   payPanel();
 }
 function feeFor(dm){return dm==='paid'?Number(S.settings.feeOutside)||0:0}
@@ -108,7 +111,7 @@ function payPanel(){
     ${id?`<div>${pm} ID: <b>${esc(id)}</b></div>`:''}
     ${pm==='Bank'&&(s.bankAcc||s.bankName)?`<div>${esc(s.bankName)}<br>A/C: <b>${esc(s.bankAcc)}</b><br>${esc(s.bankHolder)}</div>`:''}
     <label>Transaction / reference ID (optional)</label><input name="txn" maxlength="100" placeholder="Paste after paying">
-    <p class="small" style="margin-top:6px">Send the payment screenshot on WhatsApp with your order ID. We confirm payment manually.</p></div>`;
+    <p class="small" style="margin-top:6px">After paying, enter the reference above before placing the order. The shop verifies payment manually; a reference is not proof of receipt.</p></div>`;
   }
   $('#pp').innerHTML=h; if(f.elements.txn) f.elements.txn.value=oldTxn;
 }
@@ -126,50 +129,109 @@ function makeOrder(v,L){
 function waText(o){
   return 'New order – '+CONFIG.SHOP_NAME+'\nOrder ID: '+o.id+'\nName: '+o.name+'\nPhone: '+o.phone+'\nAddress: '+o.address+'\nType: '+o.type+(o.when?'\nNeeded: '+o.when.replace('T',' '):'')+'\nDelivery: '+DM[o.dm]+'\n\nItems:\n'+o.items.map(i=>'• '+i.name+' – '+i.qty+' '+i.unit+' × '+rs(i.price)+' = '+rs(i.amt)).join('\n')+'\n\nSubtotal: '+rs(o.sub)+'\nDelivery: '+(o.fee?rs(o.fee):'FREE')+'\nTotal: '+rs(o.total)+'\nPayment: '+o.pm+(o.txn?' (Reference: '+o.txn+')':'')+(o.note?'\nNote: '+o.note:'')+'\nPlease confirm availability, price, delivery and payment.';
 }
+// Pending requests are stored on this device only until Firebase confirms the write.
+// Never assign a new ID to a retry: a timed-out write may already have reached the server.
+const PENDING_KEY='fdm_pending_orders_v1', HISTORY_KEY='fdm_order_history_v2';
+let pendingMemory=[];
+function pendingOrders(){
+  const raw=localRead(PENDING_KEY,[]);
+  const stored=Array.isArray(raw)?raw.filter(o=>o&&safeId(o.id)&&Array.isArray(o.items)):[];
+  return [...pendingMemory,...stored.filter(o=>!pendingMemory.some(p=>p.id===o.id))];
+}
+function rememberPending(o){
+  pendingMemory=[o,...pendingOrders().filter(p=>p.id!==o.id)];
+  localSave(PENDING_KEY,pendingMemory);
+}
+function forgetPending(id){pendingMemory=pendingOrders().filter(o=>o.id!==id);localSave(PENDING_KEY,pendingMemory)}
+function resolvePending(id){
+  if(S.submitting||!pendingOrders().some(p=>p.id===id))return;
+  if(!confirm('Only continue if the shop has confirmed this order or told you to cancel it. This removes the local retry, not any order or payment in Firebase. Continue?'))return;
+  forgetPending(id);S.cart={};saveCart();renderAll();openTrack();
+}
+function rememberHistory(o,saved){
+  const raw=localRead(HISTORY_KEY,[]), old=Array.isArray(raw)?raw:[];
+  localSave(HISTORY_KEY,[{id:o.id,ts:o.ts,items:o.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),total:o.total,saved,pm:o.pm,txn:o.txn||''},...old.filter(p=>p.id!==o.id)].slice(0,50));
+}
+function saveError(err){
+  const code=String(err?.code||err?.message||'').toLowerCase();
+  if(/operation-not-allowed|admin-restricted-operation/.test(code))return 'Online customer sign-in is disabled. The shop must enable Anonymous authentication.';
+  if(/permission.denied|permission_denied/.test(code))return 'Firebase rejected the order. The shop must check database rules.';
+  if(/api.key|invalid.api|app.not.authorized/.test(code))return 'The shop must check its Firebase web configuration.';
+  if(/timed out|network|offline/.test(code))return 'Connection interrupted. Retry the same order when online.';
+  if(/session changed/.test(code))return 'Customer session changed. Contact the shop using this order ID.';
+  return 'Online saving could not be confirmed. Retry or contact the shop.';
+}
+async function saveOnline(o){
+  if(!cloud())throw new Error('Firebase setup is not complete');
+  const c=await deadline(customerSession(),15000), uid=c.a.currentUser.uid;
+  if(o.customerUid&&o.customerUid!==uid)throw new Error('Customer session changed');
+  o.customerUid=uid;
+  rememberPending(o);
+  // A retry might follow a successful write whose acknowledgement was lost.
+  // An absent order cannot be read under the owner/own-order rules, so try creation next.
+  const readExisting=async()=>{
+    try{const found=await deadline(dbGet(c,'orders/'+o.id),5000);return found?.id===o.id&&found.customerUid===uid;}catch{return false;}
+  };
+  if(await readExisting())return;
+  try{await deadline(dbSet(c,'orders/'+o.id,o),15000);}
+  catch(err){if(!await readExisting())throw err;}
+}
+async function processOrder(o){
+  if(S.submitting)return;
+  S.submitting=true;
+  rememberPending(o);rememberHistory(o,false);
+  let saved=false,error='';
+  try{await saveOnline(o);saved=true;rememberHistory(o,true);forgetPending(o.id);}
+  catch(err){error=saveError(err);console.warn('Online order save not confirmed',err?.code||err?.message);}
+  finally{S.submitting=false;}
+  if(saved){S.cart={};saveCart();renderAll();}
+  showDone(o,saved,error);
+}
 async function submitOrder(e){
-  e.preventDefault();
-  const f=e.target, v=Object.fromEntries(new FormData(f));
+  e.preventDefault();if(S.submitting)return;
+  if(pendingOrders().length){openTrack();return;}
+  const v=Object.fromEntries(new FormData(e.target));
   let o;try{o=makeOrder(v,cartLines())}catch(err){return toast(err.message)}
-  const button=$('#placeBtn');button.disabled=true;button.textContent='Preparing order…';
-  const url='https://wa.me/'+wa()+'?text='+encodeURIComponent(waText(o));
-  let saved=false;
-  if(cloud()){
-    try{
-      const c=await deadline(customerSession(),6500);
-      o.customerUid=c.a.currentUser.uid;
-      await deadline(dbSet(c,'orders/'+o.id,o),6500);
-      saved=true;
-    }catch(err){console.warn('Online order save was not confirmed',err.message)}
-  }
-  const old=localRead('fdm_order_history_v2',[]);
-  localSave('fdm_order_history_v2',[{id:o.id,ts:o.ts,items:o.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),total:o.total,saved},...(Array.isArray(old)?old:[])].slice(0,50));
-  // Preserve the cart until the shopper chooses to start a new order; a WhatsApp draft is not a confirmed send.
-  showDone(o,url,saved);
-  window.location.assign(url);
+  const button=$('#placeBtn');button.disabled=true;button.textContent='Saving order online…';
+  await processOrder(o);
 }
-function showDone(o,url,saved){
+async function retryOrder(id){
+  if(S.submitting)return;
+  const o=pendingOrders().find(p=>p.id===id);
+  if(!o)return toast('Pending order not found. Contact the shop with its order ID.');
+  openM('<h2>Checking online order…</h2><p>Please wait. Do not pay again.</p>');
+  await processOrder(o);
+}
+function showDone(o,saved,error=''){
   S.view='done';
-  openM('<div style="text-align:center"><h2>Order ready to send</h2><p style="overflow-wrap:anywhere">Order ID: '+esc(o.id)+'</p><p><b>'+rs(o.total)+'</b></p><p style="margin:12px 0">'+(saved?'Order request saved online.':'Online saving not confirmed. Please send the WhatsApp message.')+' <b>Tap Send in WhatsApp to submit your order to the shop.</b></p><a class="btn" style="width:100%" href="'+esc(url)+'">Open WhatsApp again</a><div class="stack"><button class="ghost" onclick="openCart()">Back to cart</button><button onclick="startNewOrder()">Start new order</button></div></div>');
+  const url='https://wa.me/'+wa()+'?text='+encodeURIComponent(waText(o));
+  openM('<div style="text-align:center"><h2>'+(saved?'Order sent to shop':'Online order not confirmed')+'</h2><p style="overflow-wrap:anywhere">Order ID: '+esc(o.id)+'</p><p><b>'+rs(o.total)+'</b></p><p style="margin:12px 0">'+(saved?'Your online order request is saved. The shop will confirm it.':esc(error)+' <b>Do not place or pay for the same order again. Keep this order ID before closing the page.</b>')+'</p>'+(o.txn?'<p>Reference: '+esc(o.txn)+' (awaiting shop verification)</p>':'')+(!saved?'<button class="ok" style="width:100%" onclick="retryOrder(\''+esc(o.id)+'\')">Retry online save</button>':'')+'<div class="stack"><a class="btn" href="'+esc(url)+'">'+(saved?'Contact shop on WhatsApp':'Send same order on WhatsApp')+'</a><button class="ghost" onclick="openTrack()">My orders</button><button class="ghost" onclick="closeM()">Close</button></div></div>');
 }
-function startNewOrder(){S.cart={};saveCart();renderAll();closeM()}
 async function openTrack(){
+  if(S.submitting)return;
   S.view='track';
-  openM('<div class="row"><h2>My orders</h2><button class="ghost" onclick="closeM()">✕</button></div><p class="small">History is private to this browser. An order saved online is a request until the shop confirms it. If you switch devices or clear browser data, ask the shop using your order ID.</p><div id="tr" style="margin:12px 0">Loading…</div><div class="stack"><a class="btn" href="https://wa.me/'+wa()+'">Contact shop</a><button class="ghost" onclick="clearHistory()">Clear this device’s history</button></div>');
-  const raw=localRead('fdm_order_history_v2',[]), history=(Array.isArray(raw)?raw:[]).filter(o=>safeId(o.id));
-  let c=null;
-  if(cloud()&&history.length){try{c=await deadline(customerSession(),6500)}catch{}}
+  openM('<div class="row"><h2>My orders</h2><button class="ghost" onclick="closeM()">✕</button></div><p class="small">History is private to this browser. Online requests are not confirmed sales until the shop accepts them. Never pay twice. If you switch devices, contact the shop with your order ID.</p><div id="tr" style="margin:12px 0">Loading…</div><div class="stack"><a class="btn" href="https://wa.me/'+wa()+'">Contact shop</a><button class="ghost" onclick="clearHistory()">Clear this device’s history</button></div>');
+  const raw=localRead(HISTORY_KEY,[]), pending=pendingOrders(), history=(Array.isArray(raw)?raw:[]).filter(o=>safeId(o.id));
+  for(const p of pending)if(!history.some(o=>o.id===p.id))history.unshift({id:p.id,ts:p.ts,total:p.total,items:p.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),txn:p.txn});
   const originalTrack=$('#tr');
+  let c=null;
+  if(cloud()&&history.length){try{c=await deadline(customerSession(),15000)}catch{}}
   const entries=await Promise.all(history.map(async o=>{
     let latest=null;
     if(c){try{latest=await deadline(dbGet(c,'orders/'+o.id),6500)}catch{}}
-    return '<div class="oc"><b style="overflow-wrap:anywhere">'+esc(o.id)+'</b><div class="small">'+esc(fmtDT(o.ts))+'</div><p>'+esc(o.items)+'</p><p><b>'+rs(latest?.total??o.total)+'</b> • '+esc(latest?.status||'WhatsApp confirmation needed')+'</p><p class="small">Payment: '+esc(latest?.payStatus||'Not verified')+'</p></div>';
+    const p=pending.find(p=>p.id===o.id);
+    if(latest&&p){rememberHistory(p,true);forgetPending(p.id);}
+    const ref=latest?.txn||o.txn;
+    return '<div class="oc"><b style="overflow-wrap:anywhere">'+esc(o.id)+'</b><div class="small">'+esc(fmtDT(o.ts))+'</div><p>'+esc(o.items)+'</p><p><b>'+rs(latest?.total??o.total)+'</b> • '+esc(latest?.status||(o.saved?'Online saved; current status unavailable':'Online save not confirmed'))+'</p><p class="small">Payment: '+esc(latest?.payStatus||'Not verified')+'</p>'+(ref?'<p class="small">Reference: '+esc(ref)+'</p>':'')+(!latest&&p?'<button class="ok" onclick="retryOrder(\''+esc(p.id)+'\')">Retry same order</button><button class="ghost" onclick="resolvePending(\''+esc(p.id)+'\')">Resolved with shop</button>':'')+(!latest?'<p class="small">Contact the shop with this exact ID if the order cannot be retrieved.</p>':'')+'</div>';
   }));
   if($('#tr')===originalTrack)originalTrack.innerHTML=entries.join('')||'<div class="empty">No orders on this device yet.</div>';
 }
 async function clearHistory(){
+  if(pendingOrders().length)return toast('Resolve pending orders with the shop before clearing history.');
   if(!confirm('Clear order history and sign out this browser? This will not delete shop records.'))return;
   localSave('fdm_order_history_v2',[]);
   if(cloud())try{const c=await connect('customer');await c.auth.signOut(c.a)}catch{}
   openTrack();
 }
 boot();
+
