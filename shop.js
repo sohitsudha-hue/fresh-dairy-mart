@@ -148,33 +148,76 @@ function resolvePending(id){
   if(!confirm('Only continue if the shop has confirmed this order or told you to cancel it. This removes the local retry, not any order or payment in Firebase. Continue?'))return;
   forgetPending(id);S.cart={};saveCart();renderAll();openTrack();
 }
-function rememberHistory(o,saved){
+function rememberHistory(o,saved,syncError=''){
   const raw=localRead(HISTORY_KEY,[]), old=Array.isArray(raw)?raw:[];
-  localSave(HISTORY_KEY,[{id:o.id,ts:o.ts,items:o.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),total:o.total,saved,pm:o.pm,txn:o.txn||''},...old.filter(p=>p.id!==o.id)].slice(0,50));
+  localSave(HISTORY_KEY,[{id:o.id,ts:o.ts,items:o.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),total:o.total,saved,syncError,pm:o.pm,txn:o.txn||''},...old.filter(p=>p.id!==o.id)].slice(0,50));
 }
 function saveError(err){
   const code=String(err?.code||err?.message||'').toLowerCase();
-  if(/operation-not-allowed|admin-restricted-operation/.test(code))return 'Online customer sign-in is disabled. The shop must enable Anonymous authentication.';
-  if(/permission.denied|permission_denied/.test(code))return 'Firebase rejected the order. The shop must check database rules.';
-  if(/api.key|invalid.api|app.not.authorized/.test(code))return 'The shop must check its Firebase web configuration.';
-  if(/timed out|network|offline/.test(code))return 'Connection interrupted. Retry the same order when online.';
+  if(/operation-not-allowed|admin-restricted-operation/.test(code))return 'Customer sign-in is disabled. Enable Anonymous authentication in Firebase.';
+  if(/unauthorized-domain|app-not-authorized/.test(code))return 'Firebase does not allow this website. The shop must check Firebase Authentication settings.';
+  if(/permission.denied|permission_denied|http-403|http-401/.test(code))return 'Firebase refused this order. The shop must check the published Realtime Database rules.';
+  if(/api.key|invalid.api/.test(code))return 'The shop must check its Firebase web configuration.';
+  if(/too-many-requests|quota/.test(code))return 'Firebase is temporarily limiting requests. Contact the shop; do not pay again.';
+  if(/timed out|timeout|network|offline|failed to fetch|unavailable|abort/.test(code))return 'The connection to Firebase was interrupted. Retry this same order or contact the shop.';
   if(/session changed/.test(code))return 'Customer session changed. Contact the shop using this order ID.';
-  return 'Online saving could not be confirmed. Retry or contact the shop.';
+  return 'Online saving could not be confirmed. Contact the shop using this order ID.';
 }
+// HTTPS fallback for networks that block or interrupt the Firebase SDK transport.
+// Uses the same customer Firebase ID token and the same database rules, never an admin key.
+async function restOrderRequest(c,id,method,data){
+  if(!safeId(id)||!['GET','PUT'].includes(method))throw new Error('Invalid order request');
+  const token=await deadline(c.a.currentUser.getIdToken(),8000);
+  const url=CONFIG.FIREBASE.databaseURL.replace(/\/$/,'')+'/orders/'+encodeURIComponent(id)+'.json?auth='+encodeURIComponent(token);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const options={method,cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal};
+    if(method==='PUT'){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(data);}
+    const response=await fetch(url,options);
+    if(!response.ok){const e=new Error('Firebase database request failed');e.code=response.status===401||response.status===403?'database/permission-denied':'database/http-'+response.status;throw e;}
+    return await response.json();
+  }catch(e){if(e?.name==='AbortError'){const x=new Error('Connection timed out');x.code='database/network-timeout';throw x;}throw e;}
+  finally{clearTimeout(timer);}
+}
+const transportError=e=>/timed out|timeout|network|offline|failed to fetch|unavailable|abort/.test(String(e?.code||e?.message||'').toLowerCase());
 async function saveOnline(o){
   if(!cloud())throw new Error('Firebase setup is not complete');
   const c=await deadline(customerSession(),15000), uid=c.a.currentUser.uid;
   if(o.customerUid&&o.customerUid!==uid)throw new Error('Customer session changed');
   o.customerUid=uid;
   rememberPending(o);
-  // A retry might follow a successful write whose acknowledgement was lost.
-  // An absent order cannot be read under the owner/own-order rules, so try creation next.
   const readExisting=async()=>{
-    try{const found=await deadline(dbGet(c,'orders/'+o.id),5000);return found?.id===o.id&&found.customerUid===uid;}catch{return false;}
+    let found;
+    try{found=await deadline(dbGet(c,'orders/'+o.id),5000);}
+    catch(e){
+      if(!transportError(e))return false; // Missing private order reads can be denied before creation.
+      try{found=await restOrderRequest(c,o.id,'GET');}catch{return false;}
+    }
+    return found?.id===o.id&&found.customerUid===uid;
   };
   if(await readExisting())return;
   try{await deadline(dbSet(c,'orders/'+o.id,o),15000);}
-  catch(err){if(!await readExisting())throw err;}
+  catch(err){
+    if(await readExisting())return; // The first write may have succeeded but lost its acknowledgement.
+    if(transportError(err)){
+      try{await restOrderRequest(c,o.id,'PUT',o);return;}
+      catch(restError){if(await readExisting())return;throw restError;}
+    }
+    throw err;
+  }
+}
+// Read-only diagnostic: no test order and no payment is created.
+async function checkOnlineConnection(){
+  const el=$('#syncDiagnostic');if(!el)return;
+  el.textContent='Checking Firebase sign-in and catalogue…';
+  try{
+    if(!cloud())throw new Error('Firebase setup is not complete');
+    const c=await deadline(customerSession(),15000);
+    const p=await deadline(dbGet(c,'products'),10000);
+    if(!p||typeof p!=='object')throw new Error('Catalogue is empty');
+    el.textContent='Customer sign-in and catalogue connected. Order writes still depend on the published order rules.';
+  }catch(e){el.textContent=saveError(e)+' Error: '+String(e?.code||'connection').replace(/[^a-zA-Z0-9_/-]/g,'');}
 }
 async function processOrder(o){
   if(S.submitting)return;
@@ -182,7 +225,7 @@ async function processOrder(o){
   rememberPending(o);rememberHistory(o,false);
   let saved=false,error='';
   try{await saveOnline(o);saved=true;rememberHistory(o,true);forgetPending(o.id);}
-  catch(err){error=saveError(err);console.warn('Online order save not confirmed',err?.code||err?.message);}
+  catch(err){error=saveError(err);rememberHistory(o,false,error);console.warn('Online order save not confirmed',err?.code||err?.message);}
   finally{S.submitting=false;}
   if(saved){S.cart={};saveCart();renderAll();}
   showDone(o,saved,error);
@@ -210,7 +253,7 @@ function showDone(o,saved,error=''){
 async function openTrack(){
   if(S.submitting)return;
   S.view='track';
-  openM('<div class="row"><h2>My orders</h2><button class="ghost" onclick="closeM()">✕</button></div><p class="small">History is private to this browser. Online requests are not confirmed sales until the shop accepts them. Never pay twice. If you switch devices, contact the shop with your order ID.</p><div id="tr" style="margin:12px 0">Loading…</div><div class="stack"><a class="btn" href="https://wa.me/'+wa()+'">Contact shop</a><button class="ghost" onclick="clearHistory()">Clear this device’s history</button></div>');
+  openM('<div class="row"><h2>My orders</h2><button class="ghost" onclick="closeM()">✕</button></div><p class="small">History is private to this browser. Online requests are not confirmed sales until the shop accepts them. Never pay twice. If you switch devices, contact the shop with your order ID.</p><div id="tr" style="margin:12px 0">Loading…</div><button class="ghost" onclick="checkOnlineConnection()">Check online connection</button><p class="small" id="syncDiagnostic" role="status"></p><div class="stack"><a class="btn" href="https://wa.me/'+wa()+'">Contact shop</a><button class="ghost" onclick="clearHistory()">Clear this device’s history</button></div>');
   const raw=localRead(HISTORY_KEY,[]), pending=pendingOrders(), history=(Array.isArray(raw)?raw:[]).filter(o=>safeId(o.id));
   for(const p of pending)if(!history.some(o=>o.id===p.id))history.unshift({id:p.id,ts:p.ts,total:p.total,items:p.items.map(i=>i.name+' × '+i.qty+' '+i.unit).join(', '),txn:p.txn});
   const originalTrack=$('#tr');
@@ -222,7 +265,7 @@ async function openTrack(){
     const p=pending.find(p=>p.id===o.id);
     if(latest&&p){rememberHistory(p,true);forgetPending(p.id);}
     const ref=latest?.txn||o.txn;
-    return '<div class="oc"><b style="overflow-wrap:anywhere">'+esc(o.id)+'</b><div class="small">'+esc(fmtDT(o.ts))+'</div><p>'+esc(o.items)+'</p><p><b>'+rs(latest?.total??o.total)+'</b> • '+esc(latest?.status||(o.saved?'Online saved; current status unavailable':'Online save not confirmed'))+'</p><p class="small">Payment: '+esc(latest?.payStatus||'Not verified')+'</p>'+(ref?'<p class="small">Reference: '+esc(ref)+'</p>':'')+(!latest&&p?'<button class="ok" onclick="retryOrder(\''+esc(p.id)+'\')">Retry same order</button><button class="ghost" onclick="resolvePending(\''+esc(p.id)+'\')">Resolved with shop</button>':'')+(!latest?'<p class="small">Contact the shop with this exact ID if the order cannot be retrieved.</p>':'')+'</div>';
+    return '<div class="oc"><b style="overflow-wrap:anywhere">'+esc(o.id)+'</b><div class="small">'+esc(fmtDT(o.ts))+'</div><p>'+esc(o.items)+'</p><p><b>'+rs(latest?.total??o.total)+'</b> • '+esc(latest?.status||(o.saved?'Online saved; current status unavailable':'Online save not confirmed'))+'</p><p class="small">Payment: '+esc(latest?.payStatus||'Not verified')+'</p>'+(ref?'<p class="small">Reference: '+esc(ref)+'</p>':'')+(!latest&&o.syncError?'<p class="small">Last save result: '+esc(o.syncError)+'</p>':'')+(!latest&&p?'<button class="ok" onclick="retryOrder(\''+esc(p.id)+'\')">Retry same order</button><button class="ghost" onclick="resolvePending(\''+esc(p.id)+'\')">Resolved with shop</button>':'')+(!latest?'<p class="small">Contact the shop with this exact ID if the order cannot be retrieved.</p>':'')+'</div>';
   }));
   if($('#tr')===originalTrack)originalTrack.innerHTML=entries.join('')||'<div class="empty">No orders on this device yet.</div>';
 }
