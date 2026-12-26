@@ -1,6 +1,6 @@
 "use strict";
 let C=null, products={}, orders={}, settings={...DEF_SETTINGS,qr:{...DEF_SETTINGS.qr}}, active='dashboard', busy=false;
-let records={}, ledgerReady=false, unsubscribeOrders=null, seenOrders=new Set(), newOrderCount=0;
+let records={}, ledgerReady=false, unsubscribeOrders=null, seenOrders=new Set(), newOrderCount=0, lastOrderSync=0, orderSyncState='Not connected';
 const statuses=['new','confirmed','preparing','out for delivery','delivered','cancelled'];
 const notify=(m,login=false)=>{const a=$(login?'#loginStatus':'#adminStatus');a.hidden=!m;a.textContent=m||'';};
 function requireOwner(){if(!C||C.a.currentUser?.uid!==CONFIG.OWNER_UID)throw new Error('Owner login required');return C}
@@ -27,13 +27,13 @@ async function login(e){
 async function logout(){
   if(unsubscribeOrders)unsubscribeOrders();unsubscribeOrders=null;records={};ledgerReady=false;newOrderCount=0;seenOrders.clear();
   if(C)try{await C.auth.signOut(C.a)}catch{}
-  C=null;products={};orders={};settings={...DEF_SETTINGS,qr:{...DEF_SETTINGS.qr}};
+  C=null;products={};orders={};lastOrderSync=0;orderSyncState='Not connected';settings={...DEF_SETTINGS,qr:{...DEF_SETTINGS.qr}};
   $('#page').replaceChildren();$('#dashboard').hidden=true;$('#login').hidden=false;$('#password').value='';notify('Logged out.',true);
 }
 async function refresh(){
   const c=requireOwner();
   const [p,o,s]=await deadline(Promise.all([dbGet(c,'products'),dbGet(c,'orders'),dbGet(c,'settings')]),12000);
-  products=productMap(p);orders=Object.fromEntries(Object.entries(o||{}).filter(([id,v])=>safeId(id)&&v&&typeof v==='object').map(([id,v])=>[id,{...v,id}]));
+  products=productMap(p);orders=Object.fromEntries(Object.entries(o||{}).filter(([id,v])=>safeId(id)&&v&&typeof v==='object').map(([id,v])=>[id,{...v,id}]));lastOrderSync=Date.now();orderSyncState='Database read succeeded';
   settings={...DEF_SETTINGS,...(s||{}),qr:{...DEF_SETTINGS.qr,...(s?.qr||{})}};
   try{const raw=await deadline(dbGet(c,'businessRecords'),5000);records=raw&&typeof raw==='object'?raw:{};ledgerReady=true;}catch{records={};ledgerReady=false;}
 }
@@ -173,6 +173,7 @@ function methodReport(r){
   if(!ledgerReady)return '';
   return '<section class="panel"><h3>Payment methods</h3><p class="small">Verified by owner, net of corrections.</p><div style="overflow-x:auto"><table><thead><tr><th>Method</th><th>Receipts</th><th>Net amount</th></tr></thead><tbody>'+methods.map(m=>{const rows=r.payments.filter(p=>p.method===m);return '<tr><td>'+esc(methodLabel(m))+'</td><td>'+rows.filter(p=>p.amount>0).length+'</td><td>'+rs(sum(rows,p=>p.amount))+'</td></tr>'}).join('')+'</tbody></table></div></section>';
 }
+function orderConnectionPanel(){return '<section class="panel"><h3>Online order connection</h3><p class="small">'+esc(orderSyncState)+' • '+Object.keys(orders).length+' saved order(s)'+(lastOrderSync?' • Last checked '+esc(fmtDT(lastOrderSync)):'')+'</p><p class="small">Only Firebase-saved orders appear here. Customer references are not payments until verified.</p></section>';}
 function renderDashboard(){
   const r=reportData(), stats='<div class="tiles report-tiles">'+
     tile('Confirmed order value',rs(r.sales),'Orders placed in period; excludes new and cancelled')+
@@ -182,7 +183,7 @@ function renderDashboard(){
     tile('Orders placed',String(r.placed.length),r.confirmed.length+' confirmed or fulfilled • '+r.placed.filter(o=>o.status==='new').length+' new')+
     tile('Deliveries completed',ledgerReady?String(r.deliveries.length):'Not connected',''+r.pending.length+' pending deliveries from selected orders')+'</div>';
   const warnings=ledgerReady&&(r.undatedAmount||r.undatedDeliveries.length||r.mismatches.length)?'<div class="panel"><h3>Earlier records needing dates</h3><p>'+rs(r.undatedAmount)+' in payments and '+r.undatedDeliveries.length+' completed orders have no recorded date. Add their actual dates in Payments and Delivery. '+(r.mismatches.length?r.mismatches.length+' orders need payment reconciliation.':'')+'</p></div>':'';
-  $('#page').innerHTML=reportFilters()+ledgerNotice()+stats+methodReport(r)+pendingReferencePanel()+warnings+'<div class="panel"><h3>Order activity</h3><p class="small">New requests are not confirmed sales. Check prices and payments before confirming.</p>'+r.placed.slice(0,8).map(o=>orderSummary(o)).join('')+(r.placed.length?'':'<p>No orders in this period.</p>')+'<button class="ghost" id="goOrders">View all orders</button></div>';
+  $('#page').innerHTML=orderConnectionPanel()+reportFilters()+ledgerNotice()+stats+methodReport(r)+pendingReferencePanel()+warnings+'<div class="panel"><h3>Order activity</h3><p class="small">New requests are not confirmed sales. Check prices and payments before confirming.</p>'+r.placed.slice(0,8).map(o=>orderSummary(o)).join('')+(r.placed.length?'':'<p>No orders in this period.</p>')+'<button class="ghost" id="goOrders">View all orders</button></div>';
   bindReportFilters();$('#goOrders').onclick=()=>switchTab('orders');
 }
 function orderSummary(o){
@@ -254,7 +255,7 @@ function bindOrderForms(){
   };
 }
 function renderOrders(){
-  $('#page').innerHTML='<div class="panel"><div class="row"><h2>Order requests ('+orderList().length+')</h2><button class="ghost" id="refreshOrders">Refresh</button></div><p class="small">Check availability, current prices and payment before confirming.</p><button id="addManualOrder" class="ok">＋ Record missing / shop order</button><label for="searchOrders">Search order, customer, phone or reference</label><input id="searchOrders" type="search" value="'+esc(orderQuery)+'"></div>'+ledgerNotice()+'<div id="orderList"></div>';
+  $('#page').innerHTML=orderConnectionPanel()+'<div class="panel"><div class="row"><h2>Order requests ('+orderList().length+')</h2><button class="ghost" id="refreshOrders">Refresh</button></div><p class="small">Check availability, current prices and payment before confirming.</p><button id="addManualOrder" class="ok">＋ Record missing / shop order</button><label for="searchOrders">Search order, customer, phone or reference</label><input id="searchOrders" type="search" value="'+esc(orderQuery)+'"></div>'+ledgerNotice()+'<div id="orderList"></div>';
   function draw(){orderQuery=$('#searchOrders').value;const q=orderQuery.toLowerCase();$('#orderList').innerHTML=orderList().filter(o=>(o.id+' '+o.name+' '+o.phone+' '+(o.txn||'')).toLowerCase().includes(q)).map(o=>orderCard(o)).join('')||'<p class="panel">No orders found. If you received a WhatsApp order that was not saved online, record it above.</p>';bindOrderForms();}
   $('#searchOrders').oninput=draw;$('#refreshOrders').onclick=()=>action(async()=>{},'Orders refreshed.');$('#addManualOrder').onclick=manualOrder;draw();
 }
@@ -270,7 +271,7 @@ function manualOrder(){
 }
 function renderPayments(){
   const r=reportData(), all=orderList();
-  $('#page').innerHTML=reportFilters()+ledgerNotice()+'<div class="tiles">'+tile('Net dated receipts',ledgerReady?rs(r.received):'Not connected',r.payingCustomers+' paying customers')+tile('Current total recorded',rs(sum(all,o=>o.paidAmt)),'All orders, including cancelled')+tile('Current outstanding',rs(sum(all.filter(o=>o.status!=='cancelled'),outstanding)),'All active orders')+'</div>'+methodReport(r)+pendingReferencePanel()+'<section class="panel"><h3>Payment history – selected dates</h3><p class="small">A submitted reference is not proof of payment. Records below are manually verified by the owner.</p>'+(ledgerReady?r.payments.map(p=>'<div class="oc"><div class="row"><b>'+esc(orders[p.orderId]?.name||'Order '+p.orderId)+'</b><b>'+rs(p.amount)+'</b></div><p>'+esc(p.day)+' • '+esc(methodLabel(p.method))+' • '+esc(p.kind||'Recorded')+'</p><p class="small" style="overflow-wrap:anywhere">Reference: '+esc(p.reference||'Cash / none')+' • '+esc(p.orderId)+'</p></div>').join('')||'<p>No dated payments in this period.</p>':'<p>Publish database rules to enable dated records.</p>')+'</section><section class="panel"><h3>Record payment for an order</h3><button class="ghost" id="missingPaymentOrder">Record missing order first</button><label for="paymentSearch">Search all orders by name, phone, ID or reference</label><input id="paymentSearch" type="search" value="'+esc(paymentQuery)+'"></section><div id="paymentOrders"></div>';
+  $('#page').innerHTML=orderConnectionPanel()+reportFilters()+ledgerNotice()+'<div class="tiles">'+tile('Net dated receipts',ledgerReady?rs(r.received):'Not connected',r.payingCustomers+' paying customers')+tile('Current total recorded',rs(sum(all,o=>o.paidAmt)),'All orders, including cancelled')+tile('Current outstanding',rs(sum(all.filter(o=>o.status!=='cancelled'),outstanding)),'All active orders')+'</div>'+methodReport(r)+pendingReferencePanel()+'<section class="panel"><h3>Payment history – selected dates</h3><p class="small">A submitted reference is not proof of payment. Records below are manually verified by the owner.</p>'+(ledgerReady?r.payments.map(p=>'<div class="oc"><div class="row"><b>'+esc(orders[p.orderId]?.name||'Order '+p.orderId)+'</b><b>'+rs(p.amount)+'</b></div><p>'+esc(p.day)+' • '+esc(methodLabel(p.method))+' • '+esc(p.kind||'Recorded')+'</p><p class="small" style="overflow-wrap:anywhere">Reference: '+esc(p.reference||'Cash / none')+' • '+esc(p.orderId)+'</p></div>').join('')||'<p>No dated payments in this period.</p>':'<p>Publish database rules to enable dated records.</p>')+'</section><section class="panel"><h3>Record payment for an order</h3><button class="ghost" id="missingPaymentOrder">Record missing order first</button><label for="paymentSearch">Search all orders by name, phone, ID or reference</label><input id="paymentSearch" type="search" value="'+esc(paymentQuery)+'"></section><div id="paymentOrders"></div>';
   bindReportFilters();
   function draw(){paymentQuery=$('#paymentSearch').value;const q=paymentQuery.toLowerCase();
     $('#paymentOrders').innerHTML=all.filter(o=>(o.id+' '+o.name+' '+o.phone+' '+(o.txn||'')+' '+paymentEntries(o.id).map(p=>p.reference).join(' ')).toLowerCase().includes(q)).map(o=>'<article class="panel">'+orderSummary(o)+paymentDetails(o)+(ledgerReady?paymentForm(o):'<p class="small">Use Orders to record the received total until dated records are connected.</p>')+'</article>').join('')||'<p class="panel">No matching order. Open Orders to record a missing WhatsApp order.</p>';bindOrderForms();}
@@ -310,12 +311,20 @@ function watchOrders(){
   const c=requireOwner();seenOrders=new Set(Object.keys(orders));newOrderCount=0;updateOrderBadge();
   unsubscribeOrders=c.db.onValue(c.db.ref(c.d,'orders'),snap=>{
     const raw=snap.val()||{},ids=Object.keys(raw).filter(safeId),added=ids.filter(id=>!seenOrders.has(id));
-    seenOrders=new Set(ids);
-    if(added.length){newOrderCount+=added.length;updateOrderBadge();toast(added.length+' new order request(s). Open Orders to review.');}
-    if(added.length&&!busy&&['dashboard','reports'].includes(active)){
-      action(async()=>{},'New orders loaded. Open Orders to review.');
+    // Keep the owner state current even when Orders or Payments is already open.
+    orders=Object.fromEntries(ids.filter(id=>raw[id]&&typeof raw[id]==='object').map(id=>[id,{...raw[id],id}]));
+    seenOrders=new Set(ids);lastOrderSync=Date.now();orderSyncState='Live database connected';
+    if(added.length){
+      newOrderCount+=added.length;updateOrderBadge();toast(added.length+' new order request(s).');
+      if(!busy&&['dashboard','reports'].includes(active))render();
+      else if(!busy&&active==='orders'&&$('#orderList')){
+        // Insert new cards without wiping an owner’s unsaved payment/status form.
+        const q=orderQuery.toLowerCase(),matches=added.map(id=>orders[id]).filter(o=>o&&(o.id+' '+o.name+' '+o.phone+' '+(o.txn||'')).toLowerCase().includes(q));
+        if(matches.length){const list=$('#orderList');if(!list.querySelector('article'))list.innerHTML='';list.insertAdjacentHTML('afterbegin',matches.map(o=>orderCard(o)).join(''));bindOrderForms();const h=$('#page h2');if(h)h.textContent='Order requests ('+orderList().length+')';}
+      }else if(active==='payments')notify('New order received. Tap Refresh to update the payment list.');
     }
-  },()=>{if(C)notify('Live order alerts disconnected. Use Refresh to check orders.');});
+    const status=$('#page h3');if(status&&status.textContent==='Online order connection'){const p=status.parentElement.querySelector('p');if(p)p.textContent=orderSyncState+' • '+ids.length+' saved order(s) • Last checked '+fmtDT(lastOrderSync);}
+  },e=>{orderSyncState='Live alerts disconnected';if(C)notify('Live order alerts disconnected. Use Refresh. '+String(e?.code||''));});
 }
 for(const b of document.querySelectorAll('#adminNav button'))b.onclick=()=>switchTab(b.dataset.tab);
 if(!cloud()){$('#loginForm').hidden=true;notify('Owner setup is not complete yet. Firebase must be connected before you can sign in. No public test password is enabled.',true)}
